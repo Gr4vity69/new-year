@@ -36,7 +36,7 @@
     box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 1px rgba(255,143,179,.12);
     text-align:center;max-width:min(92vw,500px)
   }
-  #reloj{font-size:clamp(42px,13vw,104px);font-variant-numeric:tabular-nums;letter-spacing:-2px}
+  #reloj{position:relative;z-index:2;font-size:clamp(42px,13vw,104px);font-variant-numeric:tabular-nums;letter-spacing:-2px}
   button{
     background:none;border:1px solid var(--ac);color:inherit;padding:12px 26px;
     border-radius:99px;font:inherit;cursor:pointer;
@@ -90,12 +90,17 @@
 <main id="escena"></main>
 <div id="entrada">
   <div id="reloj">--:--:--</div>
+  <div id="carta-flotante" onclick="entrar()">
+    <h1>Para mamá</h1>
+    <p>Una carta para vos.</p>
+  </div>
+  <div id="texto-tocar" onclick="entrar()">Tocá para leer</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // ===== CONFIG =====
 const APERTURA = new Date('2027-01-01T00:00:00-03:00').getTime();
-const MODO_DEMO = true; // poner en false antes de publicar
+const MODO_DEMO = new URLSearchParams(location.search).has('probar'); // para probar: agregá ?probar a la URL
 
 // titulo | t = texto | foto = placeholder en la misma pantalla ('img/x.jpg' para poner la tuya)
 // m = composición: izq | der | centro | mixto | recorrido · lado = hacia dónde se alinea mixto/foto
@@ -141,6 +146,9 @@ function prepararAudio(){
 const DURACION = ESCENAS.slice(0,-1).map(e => e.titulo ? 4 : Math.max(5.5, e.t.split(' ').length*.42 + 3.2));
 const TRANSICION = .78;
 function tiempos(n){ return { dur: DURACION[n] ?? 10 }; }
+
+// pulso de las luces al ritmo (desactivado)
+const pulso = () => 0;
 
 // ===== MOTOR =====
 const $ = id => document.getElementById(id);
@@ -317,7 +325,7 @@ const escenario = (() => {
   ojo.copy(meta).z += 5; mira.copy(metaMira);
 
   (function dibujar(ahora){
-    const dt = Math.min(50, ahora - previo || 16); previo = ahora;
+    const dt = Math.min(250, ahora - previo || 16); previo = ahora;
     if (!detenido) t += dt;
     const p = paradas[Math.max(n,0)], final = p.e.final;
     const u = quieto.matches ? 1 : Math.min(1, t/viaje), s = u*u*(3-2*u), arco = final ? 0 : Math.sin(Math.PI*s);
@@ -384,7 +392,6 @@ function mostrar(){
   escenario.ir(i);
   anim?.cancel();
   anim = $('barra').animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}], {duration:tiempos(i).dur*1000, fill:'forwards'});
-  musica(i);
   anim.onfinish = () => ir(1);
 }
 function ir(d){
@@ -393,8 +400,8 @@ function ir(d){
   i = sig; mostrar();
 }
 let inicio = 0;
-const pausar = () => { detenido = true; anim?.pause(); };
-const seguir = () => { detenido = false; if (anim?.playState === 'paused') anim.play(); };
+const pausar = () => { musicaArchivo.pause(); detenido = true; anim?.pause(); };
+const seguir = () => { prepararAudio(); detenido = false; if (anim?.playState === 'paused') anim.play(); };
 $('escena').addEventListener('pointerdown', () => { inicio = Date.now(); pausar(); });
 $('escena').addEventListener('pointerup', ev => {
   seguir();
@@ -407,6 +414,7 @@ let iniciado = false;
 
 // en celular el audio solo arranca si la persona toca algo
 function entrar(){
+  if (iniciado || (!MODO_DEMO && Date.now() < APERTURA)) return;
   iniciado = true; i = 0;
   $('entrada').hidden = true;
   prepararAudio(); pedirGiro(); despierta();
@@ -420,59 +428,48 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pausar(); else { seguir(); despierta(); }
 });
 
-// entrada directa al tocar cualquier parte
-document.addEventListener('pointerdown', (e) => {
-  if (!$('entrada').hidden) { e.preventDefault(); entrar(); }
-});
-document.addEventListener('touchstart', (e) => {
-  if (!$('entrada').hidden) { e.preventDefault(); entrar(); }
-}, {passive:false});
+// tocar la pantalla de entrada
+$('entrada').addEventListener('pointerdown', e => { e.preventDefault(); entrar(); });
 
-// ===== FUEGOS ARTIFICIALES (canvas simple) =====
+// ===== FUEGOS ARTIFICIALES en la pantalla de entrada =====
 (function fuegos(){
-  const c = document.getElementById('canvas-fuegos');
-  const ctx = c.getContext('2d');
-  let w,h,parts=[];
-  function resize(){ w=c.width=innerWidth; h=c.height=innerHeight; }
-  window.addEventListener('resize',resize); resize();
-  const colors=['#ff8fb3','#ffc8dd','#c9a2ff','#ffd166','#8fe3b8'];
-  function lanzar(){
-    const x=Math.random()*w, y=h*0.7+Math.random()*h*0.2;
-    const color=colors[Math.floor(Math.random()*colors.length)];
-    for(let i=0;i<40;i++){
-      const a=Math.random()*Math.PI*2, v=1+Math.random()*4;
-      parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,color,size:2+Math.random()*2});
+  const c = $('canvas-fuegos'), ctx = c.getContext('2d');
+  const colores = ['#ff8fb3','#ffc8dd','#c9a2ff','#ffd166','#8fe3b8'];
+  let w, h, parts = [];
+  const medir = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
+  addEventListener('resize', medir); medir();
+  setInterval(() => {
+    if ($('entrada').hidden) return;
+    const x = Math.random()*w, y = Math.random()*h*.45, color = colores[Math.floor(Math.random()*colores.length)];
+    for (let k = 0; k < 40; k++){
+      const a = Math.random()*6.28, v = 1+Math.random()*3;
+      parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, vida:1, color});
     }
-  }
-  setInterval(lanzar,900);
-  (function frame(){
-    ctx.fillStyle='rgba(29,11,30,.25)'; ctx.fillRect(0,0,w,h);
-    for(let i=parts.length-1;i>=0;i--){
-      const p=parts[i];
-      p.x+=p.vx; p.y+=p.vy; p.vy+=.15; p.life-=.015;
-      if(p.life<=0){ parts.splice(i,1); continue; }
-      ctx.fillStyle=p.color; ctx.globalAlpha=p.life;
-      ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill();
-    }
-    ctx.globalAlpha=1;
-    requestAnimationFrame(frame);
+  }, 900);
+  (function cuadro(){
+    if ($('entrada').hidden) return;
+    ctx.clearRect(0,0,w,h);
+    parts = parts.filter(p => (p.vida -= .015) > 0);
+    for (const p of parts){ p.x += p.vx; p.y += p.vy; p.vy += .05; ctx.globalAlpha = p.vida; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 3, 3); }
+    requestAnimationFrame(cuadro);
   })();
+})();
 
 // ===== CONTADOR =====
 function tic(){
   const falta = APERTURA - Date.now();
-  if (falta <= 0){
-    $('entrada').hidden = true;
-    entrar();
+  if (falta <= 0 || MODO_DEMO){
+    $('reloj').textContent = 'tocá para abrir';
+    $('reloj').style.cssText = 'font-size:28px;font-style:italic;letter-spacing:0';
+    clearInterval(reloj);
     return;
   }
   const s = Math.ceil(falta/1000);
   $('reloj').textContent = [s/3600, s/60%60, s%60]
     .map(x => String(Math.floor(x)).padStart(2,'0')).join(':');
 }
+const reloj = setInterval(tic, 250);
 tic();
-setInterval(tic, 250);
-})();
 </script>
 </body>
 </html>

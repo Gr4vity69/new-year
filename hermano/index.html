@@ -1183,7 +1183,7 @@
         <h1 class="lock-title" style="font-size:clamp(26px, 6.2vw, 38px); line-height:1.12;">Feliz año nuevo<br/>chango</h1>
         <p class="lock-sub">
           Este jueguito se desbloquea recién a las <strong>12 de la noche</strong> del 1 de enero.
-          Aguantá un toque... o tocá abajo si lo estás probando antes.
+          Aguantá un toque...
         </p>
         <div class="cd-row">
           <div class="cd-box"><div class="cd-num" id="cd-d">00</div><div class="cd-lbl">Días</div></div>
@@ -1345,7 +1345,7 @@
       // CONFIGURACIÓN PARA VERCEL / AÑO NUEVO
       // ============================================================
       const UNLOCK_ISO = '2027-01-01T00:00:00-03:00'; // 00:00 hora Argentina
-      const ALLOW_PREVIEW_BYPASS = true; // Cambiá a false antes de subirlo si querés lock estricto
+      const ALLOW_PREVIEW_BYPASS = new URLSearchParams(location.search).has('probar'); // para probar: ?probar
       const SAVE_KEY = 'bici_rara_2027_v2';
 
       // ============================================================

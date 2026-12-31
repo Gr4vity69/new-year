@@ -1,9 +1,3 @@
 {
-  "rewrites": [
-    { "source": "/", "destination": "/index.html" },
-    { "source": "/papa", "destination": "/papa/index.html" },
-    { "source": "/mama", "destination": "/mama/index.html" },
-    { "source": "/hermano", "destination": "/hermano/index.html" }
-  ],
-  "cleanUrls": true
+  "trailingSlash": true
 }

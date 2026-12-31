@@ -12,13 +12,15 @@ Sitio nexo que redirecciona a tres proyectos independientes:
 2. Conectalo a Vercel (importa el repo).
 3. Vercel sirve `index.html` como inicio y las carpetas como rutas separadas.
 
-## Música de papá
+## Música
+- `papa/audio/tema1.mp3` (suena en bucle)
+- `mama/audio/mama.mp3` (suena en bucle)
 
-Poné tus dos archivos en `papa/audio/` antes de subir:
+Si falta el archivo, la carta funciona igual, sin música.
 
-- `papa/audio/tema1.mp3` — escenas 1 a 7 (1:46 a 2:39)
-- `papa/audio/tema2.mp3` — escenas 8 a 18 (0:31 a 2:12)
+## Fotos
+Van en `papa/img/` y `mama/img/`, con los nombres que figuran en `ESCENAS` de cada `index.html`.
 
-Si falta algún archivo, la carta funciona igual (sin música).
-
-Antes de publicar, en `papa/index.html` poné `MODO_DEMO = false`.
+## Probar en la compu
+`python3 -m http.server 8000` dentro de esta carpeta y abrir `http://localhost:8000/papa/?probar`.
+Sin `?probar`, la carta queda cerrada hasta las 00:00 del 1/1/2027 (hora de Argentina).
