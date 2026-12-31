@@ -89,12 +89,7 @@
 <div id="barra"></div>
 <main id="escena"></main>
 <div id="entrada">
-  <canvas id="canvas-fuegos"></canvas>
-  <div id="carta-flotante" onclick="entrar()">
-    <h1>Para mamá</h1>
-    <p>Una carta para vos.</p>
-  </div>
-  <div id="texto-tocar" onclick="entrar()">Tocá para leer</div>
+  <div id="reloj">--:--:--</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -462,6 +457,21 @@ document.addEventListener('touchstart', (e) => {
     ctx.globalAlpha=1;
     requestAnimationFrame(frame);
   })();
+
+// ===== CONTADOR =====
+function tic(){
+  const falta = APERTURA - Date.now();
+  if (falta <= 0){
+    $('entrada').hidden = true;
+    entrar();
+    return;
+  }
+  const s = Math.ceil(falta/1000);
+  $('reloj').textContent = [s/3600, s/60%60, s%60]
+    .map(x => String(Math.floor(x)).padStart(2,'0')).join(':');
+}
+tic();
+setInterval(tic, 250);
 })();
 </script>
 </body>
