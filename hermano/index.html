@@ -1685,6 +1685,7 @@
       const bypassBtn = document.getElementById('btn-bypass');
       const unlockTs = new Date(UNLOCK_ISO).getTime();
       if (!ALLOW_PREVIEW_BYPASS) bypassBtn.style.display = 'none';
+      fetch('/api/config/').then(r => r.json()).then(c => { if (c.demo) bypassBtn.style.display = ''; }).catch(() => {});
 
       function isLocked() {
         return Date.now() < unlockTs && !state.unlockedManual;

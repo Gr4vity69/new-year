@@ -81,6 +81,8 @@
     0%,100%{transform:rotate(-2deg) translateY(0)}
     50%{transform:rotate(2deg) translateY(-14px)}
   }
+  #btn-demo{position:relative;z-index:3;margin-top:28px}
+  #btn-demo[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -89,18 +91,15 @@
 <div id="barra"></div>
 <main id="escena"></main>
 <div id="entrada">
+  <canvas id="canvas-fuegos"></canvas>
   <div id="reloj">--:--:--</div>
-  <div id="carta-flotante" onclick="entrar()">
-    <h1>Para mamá</h1>
-    <p>Una carta para vos.</p>
-  </div>
-  <div id="texto-tocar" onclick="entrar()">Tocá para leer</div>
+  <button id="btn-demo" hidden>ver demo</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // ===== CONFIG =====
 const APERTURA = new Date('2027-01-01T00:00:00-03:00').getTime();
-const MODO_DEMO = new URLSearchParams(location.search).has('probar'); // para probar: agregá ?probar a la URL
+let MODO_DEMO = new URLSearchParams(location.search).has('probar'); // para probar: agregá ?probar a la URL
 
 // titulo | t = texto | foto = placeholder en la misma pantalla ('img/x.jpg' para poner la tuya)
 // m = composición: izq | der | centro | mixto | recorrido · lado = hacia dónde se alinea mixto/foto
@@ -454,6 +453,12 @@ $('entrada').addEventListener('pointerdown', e => { e.preventDefault(); entrar()
     requestAnimationFrame(cuadro);
   })();
 })();
+
+// ===== BOTÓN DEMO (se activa desde Vercel con DEMO_ACTIVA=1) =====
+$('btn-demo').addEventListener('pointerdown', e => e.stopPropagation());
+$('btn-demo').addEventListener('click', () => { MODO_DEMO = true; entrar(); });
+if (MODO_DEMO) $('btn-demo').hidden = false;
+fetch('/api/config/').then(r => r.json()).then(c => { $('btn-demo').hidden = !(c.demo || MODO_DEMO); }).catch(() => {});
 
 // ===== CONTADOR =====
 function tic(){
