@@ -1,0 +1,4592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Feliz año nuevo chango</title>
+  <style>
+    :root {
+      --ink: #07090f;
+      --paper: #f1f5f9;
+      --gold: #f5b942;
+      --mint: #2dd4bf;
+      --coral: #fb7185;
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --panel: rgba(10, 13, 22, 0.92);
+      --card: rgba(20, 25, 40, 0.78);
+      --card-line: rgba(226, 232, 240, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: #07090f;
+      color: var(--paper);
+      font-family: "Inter", "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    canvas#game {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* ============ LOCK SCREEN (sobre el demo en vivo) ============ */
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(16, 11, 30, 0.25) 0%, rgba(10, 7, 20, 0.72) 100%);
+      backdrop-filter: blur(2px);
+      transition: opacity 0.35s ease;
+    }
+    #lock-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 32px 28px 26px;
+      border-radius: 20px;
+      background: rgba(11, 15, 26, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(226, 232, 240, 0.16);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+
+    .lock-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(245, 185, 66, 0.12);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      margin-bottom: 16px;
+    }
+
+    .lock-title {
+      margin: 0 0 10px;
+      font-size: clamp(32px, 7vw, 46px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.02;
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .lock-sub {
+      margin: 0 0 22px;
+      font-size: 13.5px;
+      color: #94a3b8;
+      line-height: 1.55;
+      font-weight: 400;
+    }
+    .lock-sub strong { color: #e2e8f0; font-weight: 600; }
+
+    .cd-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .cd-box {
+      padding: 12px 4px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(226, 232, 240, 0.1);
+    }
+
+    .cd-num {
+      font-size: clamp(22px, 5vw, 28px);
+      font-weight: 700;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .cd-lbl {
+      margin-top: 5px;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+
+    .neo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+    }
+    .neo-btn:hover { filter: brightness(1.08); }
+    .neo-btn:active { transform: scale(0.98); }
+    .neo-btn-play {
+      background: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 100%);
+      color: #090d16;
+      font-weight: 700;
+      border: none;
+      width: 100%;
+    }
+
+    /* ============ FLOATING HUD ============ */
+    .hud-top {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      z-index: 25;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .facha-badge {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 12px;
+      background: rgba(10, 14, 24, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.16);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      transform-origin: left center;
+      transition: transform 0.12s ease;
+    }
+    .facha-badge.pop {
+      transform: scale(1.12);
+    }
+    .facha-num {
+      font-size: clamp(20px, 4.2vw, 26px);
+      font-weight: 900;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .facha-lbl {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #e4dcf5;
+    }
+
+    .sub-stats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 10px;
+      background: rgba(18, 13, 32, 0.8);
+      border: 2px solid rgba(255, 248, 235, 0.22);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--paper);
+      font-variant-numeric: tabular-nums;
+    }
+    .mini-pill.bike { border-color: var(--cyan); color: var(--cyan); }
+    .mini-pill.combo { border-color: var(--mint); color: var(--mint); }
+    .mini-pill.auto { border-color: var(--violet); color: var(--violet); }
+
+    .combo-bar-wrap {
+      width: 140px;
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 248, 235, 0.25);
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .combo-bar-wrap.active { opacity: 1; }
+    .combo-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--mint), var(--gold));
+    }
+
+    .evo-mini-wrap {
+      width: 140px;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(18, 13, 32, 0.72);
+      border: 1px solid rgba(92, 225, 230, 0.35);
+      overflow: hidden;
+    }
+    .evo-mini-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      transition: width 0.2s ease;
+    }
+
+    .mission-chip {
+      position: fixed;
+      top: 58px;
+      right: 10px;
+      z-index: 22;
+      pointer-events: none;
+      max-width: min(260px, 56vw);
+      padding: 6px 11px;
+      border-radius: 12px;
+      background: rgba(18, 13, 32, 0.84);
+      border: 2px solid rgba(255, 209, 102, 0.45);
+      box-shadow: 0 3px 0 var(--ink);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--paper);
+      line-height: 1.25;
+      text-align: right;
+    }
+    .mission-chip strong { color: var(--gold); }
+    .mission-chip .m-prog { color: var(--mint); font-variant-numeric: tabular-nums; }
+    .mission-chip.hidden { display: none; }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: rgba(10, 14, 24, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--paper);
+      border: 1px solid rgba(226, 232, 240, 0.16);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .hud-btn:hover { border-color: rgba(241, 245, 249, 0.35); }
+    .hud-btn:active { transform: scale(0.96); }
+    .hud-btn.active {
+      background: rgba(251, 113, 133, 0.25);
+      border-color: var(--coral);
+      color: #fff;
+    }
+    .hud-btn.shop-btn {
+      background: rgba(245, 185, 66, 0.18);
+      color: var(--gold);
+      border-color: rgba(245, 185, 66, 0.5);
+      font-weight: 700;
+    }
+    .notif-dot {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--coral);
+      color: #fff;
+      border: 2px solid var(--ink);
+      font-size: 11px;
+      font-weight: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      animation: pulseDot 1.1s infinite ease-in-out;
+    }
+    .notif-dot.show { display: flex; }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+
+    /* ============ STUNT BANNER ============ */
+    #stunt-banner {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px) scale(0.95);
+      z-index: 22;
+      pointer-events: none;
+      font-size: clamp(20px, 4.5vw, 32px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75);
+      opacity: 0;
+      transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.2, 1.2, 0.4, 1);
+      white-space: nowrap;
+      text-align: center;
+    }
+    #stunt-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+    #stunt-sub {
+      display: block;
+      font-size: 13px;
+      color: var(--mint);
+      text-shadow: 2px 2px 0 var(--ink);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* ============ TURBO GAUGE (bottom center) ============ */
+    .turbo-hud {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .turbo-hud.show { opacity: 1; }
+    .turbo-label {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mint);
+      text-shadow: 1px 1px 0 var(--ink);
+    }
+    .turbo-track {
+      width: 130px;
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(14, 10, 26, 0.8);
+      border: 2px solid var(--paper);
+      overflow: hidden;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+    .turbo-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #38e4ae, #ffd166);
+      transition: width 0.05s linear;
+    }
+
+    /* ============ CONTROLS ============ */
+    .controls {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 22;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .ctrl-pair {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .pad-btn {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(226, 232, 240, 0.26);
+      background: radial-gradient(circle at 32% 28%, rgba(30, 41, 59, 0.82) 0%, rgba(9, 13, 24, 0.9) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--paper);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      font-family: inherit;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .pad-btn svg {
+      width: 24px;
+      height: 24px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+    .pad-btn small {
+      font-size: 8px;
+      font-weight: 700;
+      opacity: 0.78;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    .pad-btn.active,
+    .pad-btn:active {
+      transform: scale(0.92);
+    }
+    .pad-btn.gas {
+      width: 82px;
+      height: 82px;
+      background: radial-gradient(circle at 32% 28%, rgba(15, 76, 70, 0.9) 0%, rgba(8, 28, 30, 0.94) 100%);
+      border-color: rgba(45, 212, 191, 0.75);
+      color: #5eead4;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 22px rgba(45, 212, 191, 0.22), inset 0 1px 0 rgba(94, 234, 212, 0.35);
+    }
+    .pad-btn.gas svg { width: 28px; height: 28px; }
+    .pad-btn.gas.active, .pad-btn.gas:active {
+      border-color: #99f6e4;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 34px rgba(45, 212, 191, 0.6);
+    }
+    .pad-btn.gas.pedal-flash {
+      border-color: #fff;
+      box-shadow: 0 0 24px rgba(255, 255, 255, 0.7), 0 0 10px rgba(255, 255, 255, 0.5);
+      filter: brightness(1.25);
+    }
+    .pad-btn.jump {
+      width: 72px;
+      height: 72px;
+      background: radial-gradient(circle at 32% 28%, rgba(12, 62, 92, 0.88) 0%, rgba(8, 22, 38, 0.94) 100%);
+      border-color: rgba(56, 189, 248, 0.68);
+      color: #7dd3fc;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.52), 0 0 18px rgba(56, 189, 248, 0.2), inset 0 1px 0 rgba(125, 211, 252, 0.3);
+    }
+    .pad-btn.jump.active, .pad-btn.jump:active {
+      border-color: #bae6fd;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), 0 0 30px rgba(56, 189, 248, 0.55);
+    }
+    .pad-btn.turbo {
+      width: 60px;
+      height: 60px;
+      background: radial-gradient(circle at 32% 28%, rgba(100, 24, 46, 0.88) 0%, rgba(28, 10, 20, 0.94) 100%);
+      border-color: rgba(251, 113, 133, 0.65);
+      color: #fda4af;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), 0 0 16px rgba(251, 113, 133, 0.2), inset 0 1px 0 rgba(253, 164, 175, 0.25);
+    }
+    .pad-btn.turbo.locked {
+      background: rgba(15, 23, 42, 0.52);
+      color: rgba(148, 163, 184, 0.45);
+      border-color: rgba(148, 163, 184, 0.18);
+      box-shadow: none;
+    }
+
+    /* JOYSTICK ANALÓGICO DE INCLINACIÓN */
+    .joy-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .joy-base {
+      position: relative;
+      width: 142px;
+      height: 142px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(30, 41, 59, 0.72) 0%, rgba(10, 14, 24, 0.84) 72%, rgba(7, 9, 15, 0.92) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(226, 232, 240, 0.28);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.55),
+        0 0 22px rgba(56, 189, 248, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        inset 0 0 24px rgba(0, 0, 0, 0.5);
+      touch-action: none;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .joy-base:active { cursor: grabbing; }
+    .joy-base.tilting {
+      border-color: var(--cyan);
+      box-shadow:
+        0 7px 0 var(--ink),
+        0 0 32px rgba(92, 225, 230, 0.65),
+        inset 0 0 24px rgba(92, 225, 230, 0.2);
+    }
+    .joy-base.max-tilt {
+      border-color: var(--gold);
+      box-shadow:
+        0 7px 0 var(--ink),
+        0 0 40px rgba(255, 209, 102, 0.8),
+        inset 0 0 28px rgba(255, 84, 112, 0.28);
+    }
+    .joy-ring {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 248, 235, 0.28) 0deg 6deg,
+        transparent 6deg 30deg
+      );
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
+      pointer-events: none;
+    }
+    .joy-ring-inner {
+      position: absolute;
+      inset: 22px;
+      border-radius: 50%;
+      border: 2px dashed rgba(92, 225, 230, 0.42);
+      pointer-events: none;
+    }
+    .joy-base.max-tilt .joy-ring-inner {
+      border-style: solid;
+      border-color: var(--gold);
+    }
+    .joy-glow {
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(92, 225, 230, 0.28) 100%);
+      pointer-events: none;
+      opacity: 0.7;
+    }
+    .joy-base.tilt-left .joy-glow {
+      background: linear-gradient(90deg, rgba(255, 84, 112, 0.52) 0%, transparent 58%);
+      opacity: 1;
+    }
+    .joy-base.tilt-right .joy-glow {
+      background: linear-gradient(270deg, rgba(56, 228, 174, 0.52) 0%, transparent 58%);
+      opacity: 1;
+    }
+    .joy-icon-l, .joy-icon-r {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+      font-weight: 900;
+      color: rgba(255, 248, 235, 0.7);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+    }
+    .joy-icon-l { left: 10px; }
+    .joy-icon-r { right: 10px; }
+    .joy-knob {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 28%, #334155 0%, #1e293b 62%, #0f172a 100%);
+      border: 1.5px solid rgba(226, 232, 240, 0.5);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), 0 0 16px rgba(56, 189, 248, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--cyan);
+      transform: translate(0px, 0px);
+      will-change: transform;
+      transition: background 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .joy-knob::after {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+    }
+    .joy-knob.active {
+      background: radial-gradient(circle at 35% 28%, #475569 0%, #1e293b 65%, #0f172a 100%);
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6), 0 0 24px rgba(245, 185, 66, 0.55);
+    }
+    .joy-lbl {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--paper);
+      background: rgba(18, 13, 32, 0.72);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 248, 235, 0.25);
+      text-shadow: 1px 1px 0 var(--ink);
+      pointer-events: none;
+    }
+
+    .key-hint-bar {
+      position: fixed;
+      bottom: 26px;
+      left: 176px;
+      z-index: 18;
+      pointer-events: none;
+      font-size: 11px;
+      font-weight: 800;
+      color: rgba(255, 248, 235, 0.6);
+      text-shadow: 1px 1px 0 var(--ink);
+    }
+    @media (max-width: 720px) {
+      .key-hint-bar { display: none; }
+      .controls { bottom: max(16px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); gap: 8px; align-items: flex-end; }
+      .ctrl-pair { gap: 8px; align-items: flex-end; }
+      .mission-chip { top: calc(max(10px, env(safe-area-inset-top)) + 48px); max-width: 52vw; font-size: 10.5px; }
+      .facha-badge { padding: 5px 11px; }
+      .hud-btn { height: 34px; padding: 0 9px; font-size: 12px; }
+      .pad-btn.gas { width: 74px; height: 74px; }
+      .pad-btn.jump { width: 64px; height: 64px; }
+      .pad-btn.turbo { width: 52px; height: 52px; }
+      .joy-base { width: 132px; height: 132px; }
+      .joy-knob { width: 56px; height: 56px; font-size: 20px; }
+    }
+    @media (max-width: 400px) {
+      .joy-base { width: 120px; height: 120px; }
+      .joy-knob { width: 52px; height: 52px; font-size: 18px; }
+      .pad-btn.gas { width: 66px; height: 66px; }
+      .pad-btn.jump { width: 58px; height: 58px; }
+      .pad-btn.turbo { width: 46px; height: 46px; }
+    }
+
+    /* ============ DRAWER TALLER (slide-up) ============ */
+    #shop-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(8, 5, 16, 0.48);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    #shop-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #shop-drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      max-height: 76vh;
+      background: var(--panel);
+      border-top: 3px solid var(--paper);
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.55);
+      transform: translateY(105%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #shop-drawer.open {
+      transform: translateY(0);
+    }
+
+    .drawer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid rgba(255, 248, 235, 0.1);
+      gap: 10px;
+    }
+
+    .tab-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tab-strip::-webkit-scrollbar { display: none; }
+
+    .tab-pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background: rgba(255, 248, 235, 0.08);
+      color: #c8bddf;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-pill.active {
+      background: var(--gold);
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .close-drawer {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 248, 235, 0.25);
+      background: rgba(255, 248, 235, 0.08);
+      color: var(--paper);
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .drawer-body {
+      padding: 14px 16px 22px;
+      overflow-y: auto;
+    }
+
+    .evo-spotlight {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(255, 209, 102, 0.16), rgba(255, 84, 112, 0.16));
+      border: 2px solid var(--gold);
+    }
+    .evo-spotlight h4 {
+      margin: 0 0 2px;
+      font-size: 16px;
+      color: var(--gold);
+    }
+    .evo-spotlight p {
+      margin: 0;
+      font-size: 12px;
+      color: #dfd6f2;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .item-card {
+      background: var(--card);
+      border: 2px solid var(--card-line);
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .item-card.affordable {
+      border-color: var(--mint);
+      box-shadow: 0 0 0 1px rgba(56, 228, 174, 0.25);
+    }
+    .item-card.equipped {
+      border-color: var(--gold);
+    }
+
+    .item-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .item-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--paper);
+    }
+    .item-tag {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(92, 225, 230, 0.16);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+    .item-desc {
+      font-size: 12px;
+      color: #c5bada;
+      line-height: 1.35;
+    }
+
+    .lvl-pips {
+      display: flex;
+      gap: 3px;
+      margin-top: 2px;
+    }
+    .lvl-pip {
+      flex: 1;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 248, 235, 0.14);
+    }
+    .lvl-pip.on {
+      background: var(--mint);
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      background: #3d325c;
+      color: #b7aad8;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .action-btn.ready {
+      background: var(--mint);
+      color: var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+    }
+    .action-btn.ready:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+    .action-btn.gold {
+      background: var(--gold);
+      color: var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+    }
+    .action-btn.owned {
+      background: transparent;
+      color: var(--gold);
+      border: 2px dashed var(--gold);
+      cursor: default;
+    }
+
+    .msg-card {
+      background: var(--card);
+      border: 2px solid var(--card-line);
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #ece6f8;
+    }
+
+    /* ============ TOAST & MODAL ============ */
+    #toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      z-index: 95;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(12px);
+      color: var(--paper);
+      border: 1px solid rgba(226, 232, 240, 0.22);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(8, 5, 16, 0.72);
+    }
+    /* ============ PODERES ACTIVOS ============ */
+    .powers-bar {
+      position: fixed;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: calc(max(14px, env(safe-area-inset-bottom)) + 86px);
+      z-index: 23;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: 186px;
+      gap: 7px;
+      pointer-events: auto;
+    }
+    .pwr-btn {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(226, 232, 240, 0.26);
+      background: radial-gradient(circle at 32% 28%, rgba(30, 41, 59, 0.85) 0%, rgba(10, 14, 24, 0.92) 100%);
+      backdrop-filter: blur(12px);
+      color: #e2e8f0;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+    .pwr-btn svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      z-index: 2;
+    }
+    .pwr-btn.unlocked { display: inline-flex; }
+    .pwr-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+    .pwr-btn.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.85), 0 4px 0 var(--ink);
+      animation: pwrPulse 0.7s infinite alternate ease-in-out;
+    }
+    .pwr-btn.cooling { opacity: 0.62; }
+    .pwr-cd {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 7, 20, 0.68);
+      transform-origin: bottom center;
+      pointer-events: none;
+    }
+    .pwr-key {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: 8px;
+      font-weight: 900;
+      opacity: 0.85;
+      text-shadow: 1px 1px 0 #000;
+    }
+    @keyframes pwrPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    /* Slow-mo vignette overlay */
+    #slowmo-fx {
+      position: fixed;
+      inset: 0;
+      z-index: 16;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(92, 225, 230, 0.28) 100%);
+      box-shadow: inset 0 0 80px rgba(157, 123, 255, 0.45);
+      transition: opacity 0.22s ease;
+    }
+    #slowmo-fx.active { opacity: 1; }
+
+    /* ============ TUTORIAL CINEMÁTICO ============ */
+    .cine-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 0;
+      background: #07050f;
+      z-index: 28;
+      pointer-events: none;
+      transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cine-bar.top { top: 0; }
+    .cine-bar.bot { bottom: 0; }
+    body.cine-on .cine-bar { height: 22px; }
+
+    #tut-overlay {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 36;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      text-align: center;
+    }
+    #tut-overlay.show { display: flex; }
+
+    .tut-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(14, 10, 26, 0.92);
+      border: 3px solid var(--gold);
+      box-shadow: 0 5px 0 var(--ink), 0 0 26px rgba(255, 209, 102, 0.45);
+      font-size: clamp(16px, 4vw, 22px);
+      font-weight: 900;
+      color: var(--paper);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .tut-pill span.icon { font-size: 22px; }
+
+    .tut-skip {
+      pointer-events: auto;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(20, 15, 36, 0.78);
+      border: 1.5px solid rgba(255, 248, 235, 0.35);
+      color: #d6cde8;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Spotlight pulse on highlighted controls during tutorial */
+    .tut-highlight {
+      z-index: 38 !important;
+      position: relative;
+      animation: tutGlow 0.65s infinite alternate ease-in-out !important;
+      box-shadow: 0 0 0 6px rgba(255, 209, 102, 0.85), 0 0 32px rgba(255, 209, 102, 0.95), 0 6px 0 var(--ink) !important;
+    }
+    @keyframes tutGlow {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+
+    @media (max-width: 720px) {
+      .powers-bar { bottom: 84px; right: 12px; gap: 6px; max-width: 162px; }
+      .pwr-btn { width: 42px; height: 42px; font-size: 17px; border-radius: 12px; }
+    }
+
+    #modal-bg.hidden { display: none; }
+    .modal-box {
+      width: 100%;
+      max-width: 340px;
+      background: #231b3b;
+      border: 3px solid var(--paper);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 8px 0 var(--ink);
+    }
+    .modal-box h3 { margin: 0 0 8px; color: var(--gold); }
+    .modal-box p { margin: 0 0 18px; font-size: 13px; color: #dbd2ee; line-height: 1.45; }
+    .modal-btns { display: flex; gap: 10px; justify-content: center; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+    <div id="slowmo-fx"></div>
+    <div class="cine-bar top"></div>
+    <div class="cine-bar bot"></div>
+    <div id="tut-overlay">
+      <div class="tut-pill"><span class="icon" id="tut-icon">»</span><span id="tut-text">MANTENÉ GAS</span></div>
+      <button class="tut-skip" id="btn-skip-tut">Saltar tutorial</button>
+    </div>
+
+    <!-- LOCK SCREEN (se desbloquea el 1/1/2027 a las 00:00 ARG) -->
+    <div id="lock-screen">
+      <div class="lock-card">
+        <div class="lock-pill">2027</div>
+        <h1 class="lock-title" style="font-size:clamp(26px, 6.2vw, 38px); line-height:1.12;">Feliz año nuevo<br/>chango</h1>
+        <p class="lock-sub">
+          Este jueguito se desbloquea recién a las <strong>12 de la noche</strong> del 1 de enero.
+          Aguantá un toque... o tocá abajo si lo estás probando antes.
+        </p>
+        <div class="cd-row">
+          <div class="cd-box"><div class="cd-num" id="cd-d">00</div><div class="cd-lbl">Días</div></div>
+          <div class="cd-box"><div class="cd-num" id="cd-h">00</div><div class="cd-lbl">Horas</div></div>
+          <div class="cd-box"><div class="cd-num" id="cd-m">00</div><div class="cd-lbl">Min</div></div>
+          <div class="cd-box"><div class="cd-num" id="cd-s">00</div><div class="cd-lbl">Seg</div></div>
+        </div>
+        <button id="btn-bypass" class="neo-btn neo-btn-play">▶ Probar ahora</button>
+      </div>
+    </div>
+
+    <!-- HUD FLOTANTE -->
+    <header class="hud-top">
+      <div class="hud-left">
+        <div class="facha-badge" id="facha-badge">
+          <span class="facha-num" id="hud-facha">0</span>
+          <span class="facha-lbl">Facha</span>
+        </div>
+        <div class="sub-stats">
+          <div class="mini-pill bike" id="hud-bike">Triciclo Oxidado</div>
+          <div class="mini-pill" id="hud-dist">0 m</div>
+          <div class="mini-pill combo" id="hud-combo" style="display:none">x1</div>
+          <div class="mini-pill auto" id="hud-auto" style="display:none">+0/s</div>
+        </div>
+        <div class="evo-mini-wrap" id="evo-mini-wrap" title="Progreso próxima bici">
+          <div class="evo-mini-fill" id="evo-mini-fill"></div>
+        </div>
+        <div class="combo-bar-wrap" id="combo-bar-wrap">
+          <div class="combo-bar-fill" id="combo-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button class="hud-btn" id="btn-tut" title="Repetir tutorial" aria-label="Tutorial">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+        </button>
+        <button class="hud-btn" id="btn-party" title="Modo Fiesta" aria-label="Fiesta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+        </button>
+        <button class="hud-btn" id="btn-sound" title="Sonido" aria-label="Sonido">ON</button>
+        <button class="hud-btn shop-btn" id="btn-shop">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Taller
+          <span class="notif-dot" id="shop-notif">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- BANNER DE TRUCO -->
+    <div id="stunt-banner">
+      <span id="stunt-main">BACKFLIP!</span>
+      <span id="stunt-sub">+120 FACHA</span>
+    </div>
+
+    <div class="mission-chip hidden" id="mission-chip">
+      <div id="mission-title">🎯 Cargando...</div>
+      <div class="m-prog" id="mission-prog">0/1 · +60</div>
+    </div>
+
+
+
+    <!-- BARRA DE TURBO -->
+    <div class="turbo-hud" id="turbo-hud">
+      <div class="turbo-label">Turbo Mate</div>
+      <div class="turbo-track"><div class="turbo-fill" id="turbo-fill"></div></div>
+    </div>
+
+    <!-- PODERES ACTIVOS (SVG minimalistas con anillo de cooldown) -->
+    <div class="powers-bar" id="powers-bar">
+      <button class="pwr-btn" id="pwr-slowmo" data-pwr="slowmo" title="Tiempo Lento (1)" style="color:#38bdf8;">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
+        <div class="pwr-cd" id="cd-slowmo" style="transform:scaleY(0)"></div><span class="pwr-key">1</span>
+      </button>
+      <button class="pwr-btn" id="pwr-clone" data-pwr="clone" title="Clonación (2)" style="color:#a78bfa;">
+        <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+        <div class="pwr-cd" id="cd-clone" style="transform:scaleY(0)"></div><span class="pwr-key">2</span>
+      </button>
+      <button class="pwr-btn" id="pwr-magnet" data-pwr="magnet" title="Imán de Choris (3)" style="color:#fb7185;">
+        <svg viewBox="0 0 24 24"><path d="M6 3v7a6 6 0 0 0 12 0V3M6 7h4M14 7h4"/></svg>
+        <div class="pwr-cd" id="cd-magnet" style="transform:scaleY(0)"></div><span class="pwr-key">3</span>
+      </button>
+      <button class="pwr-btn" id="pwr-moon" data-pwr="moon" title="Gravedad Lunar (4)" style="color:#f5b942;">
+        <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <div class="pwr-cd" id="cd-moon" style="transform:scaleY(0)"></div><span class="pwr-key">4</span>
+      </button>
+      <button class="pwr-btn" id="pwr-stabilize" data-pwr="stabilize" title="Autoestabilización (5)" style="color:#2dd4bf;">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M8.5 12h7"/></svg>
+        <div class="pwr-cd" id="cd-stabilize" style="transform:scaleY(0)"></div><span class="pwr-key">5</span>
+      </button>
+      <button class="pwr-btn" id="pwr-aura" data-pwr="aura" title="Farmeo de Aura (6)" style="color:#c084fc;">
+        <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+        <div class="pwr-cd" id="cd-aura" style="transform:scaleY(0)"></div><span class="pwr-key">6</span>
+      </button>
+    </div>
+
+    <!-- CONTROLES: Joystick de inclinación a la izquierda, gas/salto/turbo a la derecha -->
+    <div class="controls">
+      <div class="joy-wrap">
+        <div class="joy-base" id="joy-base" aria-label="Joystick de inclinación">
+          <div class="joy-glow"></div>
+          <div class="joy-ring"></div>
+          <div class="joy-ring-inner"></div>
+          <span class="joy-icon-l">↺</span>
+          <span class="joy-icon-r">↻</span>
+          <div class="joy-knob" id="joy-knob">◎</div>
+        </div>
+        <div class="joy-lbl">Inclinación</div>
+      </div>
+      <div class="ctrl-pair">
+        <button class="pad-btn turbo locked" id="ctrl-turbo" aria-label="Turbo">
+          <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+          <small>Turbo</small>
+        </button>
+        <button class="pad-btn jump" id="ctrl-jump" aria-label="Saltar">
+          <svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+          <small>Saltar</small>
+        </button>
+        <button class="pad-btn gas" id="ctrl-gas" aria-label="Pedalea">
+          <svg viewBox="0 0 24 24"><path d="M5 17l7-10 7-10M8 17h8M12 17v-6"/></svg>
+          <small>Pedalea</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- DRAWER TALLER -->
+    <div id="shop-backdrop"></div>
+    <aside id="shop-drawer">
+      <div class="drawer-top">
+        <div class="tab-strip">
+          <button class="tab-pill active" data-tab="upgrades">Mejoras</button>
+          <button class="tab-pill" data-tab="powers">Poderes</button>
+          <button class="tab-pill" data-tab="bikes">Evoluciones</button>
+          <button class="tab-pill" data-tab="hats">Flow</button>
+          <button class="tab-pill" data-tab="note">Mensaje</button>
+        </div>
+        <button class="close-drawer" id="btn-close-shop" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </aside>
+
+    <div id="toast"></div>
+
+    <!-- MODAL RESET -->
+    <div id="modal-bg" class="hidden">
+      <div class="modal-box">
+        <h3>¿Reiniciar partida?</h3>
+        <p>Volvés al Triciclo Oxidado con 0 de Facha y perdés las mejoras guardadas.</p>
+        <div class="modal-btns">
+          <button class="neo-btn" id="modal-cancel" style="background:#463b66; color:#fff; padding:9px 16px; font-size:13px;">Cancelar</button>
+          <button class="neo-btn" id="modal-ok" style="background:var(--coral); color:#fff; padding:9px 16px; font-size:13px;">Reiniciar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // CONFIGURACIÓN PARA VERCEL / AÑO NUEVO
+      // ============================================================
+      const UNLOCK_ISO = '2027-01-01T00:00:00-03:00'; // 00:00 hora Argentina
+      const ALLOW_PREVIEW_BYPASS = true; // Cambiá a false antes de subirlo si querés lock estricto
+      const SAVE_KEY = 'bici_rara_2027_v2';
+
+      // ============================================================
+      // DATOS: BICIS, BIOMAS, MEJORAS, FLOW
+      // ============================================================
+      const BIKES = [
+        {
+          id: 0,
+          name: 'Triciclo Oxidado',
+          cost: 0,
+          desc: 'Rueda delantera gigante, timbre flojo y actitud de campeón.',
+          speed: 1.0, jump: 1.0, flip: 1.0, mult: 1.0,
+          frame: '#c96f53', rim: '#efe5d1', accent: '#f4a261', scarf: '#ff5470',
+          style: 'trike', biome: 0, light: 0.45
+        },
+        {
+          id: 1,
+          name: 'Playera del Tío',
+          cost: 120,
+          desc: 'Canasto adelante, cubiertas banda blanca y cero frenos.',
+          speed: 1.24, jump: 1.12, flip: 1.18, mult: 1.6,
+          frame: '#3ec1d3', rim: '#fff8eb', accent: '#ffd166', scarf: '#38e4ae',
+          style: 'cruiser', biome: 0, light: 0.6
+        },
+        {
+          id: 2,
+          name: 'BMX Flúor',
+          cost: 520,
+          desc: 'Pedalines de truco, llantas neón y gira como trompo.',
+          speed: 1.48, jump: 1.26, flip: 1.5, mult: 2.6,
+          frame: '#ff5470', rim: '#ffe66d', accent: '#38e4ae', scarf: '#ffd166',
+          style: 'bmx', biome: 1, light: 0.75
+        },
+        {
+          id: 3,
+          name: 'Moto-Bici Dudosa',
+          cost: 1850,
+          desc: 'Motor de cortadora de pasto atado con alambre. Tira humo.',
+          speed: 1.76, jump: 1.38, flip: 1.82, mult: 4.4,
+          frame: '#ffd166', rim: '#5ce1e6', accent: '#ff5470', scarf: '#5ce1e6',
+          style: 'motor', biome: 1, light: 0.85
+        },
+        {
+          id: 4,
+          name: 'Bici Cohete 2027',
+          cost: 8200,
+          desc: 'Doble propulsor de cañitas voladoras y aletas aerodinámicas.',
+          speed: 2.1, jump: 1.52, flip: 2.2, mult: 7.5,
+          frame: '#a78bfa', rim: '#38e4ae', accent: '#ffd166', scarf: '#ff5470',
+          style: 'rocket', biome: 2, light: 1.0
+        },
+        {
+          id: 5,
+          name: 'Ovni-Bici de Queso',
+          cost: 28000,
+          desc: 'Ruedas que levitan y brillo radiactivo color provolone.',
+          speed: 2.48, jump: 1.66, flip: 2.55, mult: 13.0,
+          frame: '#38e4ae', rim: '#ffd166', accent: '#ff8fab', scarf: '#fff8eb',
+          style: 'ufo', biome: 2, light: 1.15
+        },
+        {
+          id: 6,
+          name: 'Bici Suprema Cósmica',
+          cost: 95000,
+          desc: 'Aura dorada, estela arcoíris y respeto eterno de las palomas.',
+          speed: 2.95, jump: 1.82, flip: 3.0, mult: 24.0,
+          frame: '#fff8eb', rim: '#ffd166', accent: '#5ce1e6', scarf: '#ffd166',
+          style: 'supreme', biome: 3, light: 1.35
+        }
+      ];
+
+      const BIOMES = [
+        // 0: Midnight Ridge (sobrio y atmosférico)
+        { skyTop: '#060911', skyMid: '#10182b', skyBot: '#1f2d47', hillFar: '#0c1322', hillMid: '#131d33', dirtTop: '#172133', dirtBody: '#0b101b', edge: '#38bdf8', moon: '#e2e8f0', moonShade: '#10182b', fog: 'rgba(56,189,248,0.1)' },
+        // 1: Ember Dusk
+        { skyTop: '#090a14', skyMid: '#23192d', skyBot: '#5e2c3e', hillFar: '#17111f', hillMid: '#24182a', dirtTop: '#201a29', dirtBody: '#110d17', edge: '#fb7185', moon: '#fde68a', moonShade: '#23192d', fog: 'rgba(251,113,133,0.12)' },
+        // 2: Deep Orbit
+        { skyTop: '#04060d', skyMid: '#0d142e', skyBot: '#1e2554', hillFar: '#090e21', hillMid: '#111836', dirtTop: '#171f42', dirtBody: '#0a0e1f', edge: '#a78bfa', moon: '#c4b5fd', moonShade: '#0d142e', fog: 'rgba(167,139,250,0.12)' },
+        // 3: Solstice Gold
+        { skyTop: '#07090f', skyMid: '#142030', skyBot: '#1e3a4c', hillFar: '#0c1622', hillMid: '#122130', dirtTop: '#1c2a36', dirtBody: '#0c131a', edge: '#f5b942', moon: '#fef3c7', moonShade: '#142030', fog: 'rgba(245,185,66,0.14)' }
+      ];
+
+      const UPGRADES = [
+        { id: 'chain', name: 'Grasa en la Cadena', desc: 'Más aceleración y velocidad punta.', base: 20, mult: 1.48, max: 16, stat: l => `+${l * 12}% vel.` },
+        { id: 'springs', name: 'Resortes de Colchón', desc: 'Salto más alto para clavar dobles y triples.', base: 28, mult: 1.5, max: 14, stat: l => `+${l * 10}% salto` },
+        { id: 'bolts', name: 'Tornillos Flojos', desc: 'Inclinación y giros mucho más ágiles.', base: 32, mult: 1.52, max: 14, stat: l => `+${l * 14}% giro` },
+        { id: 'flan', name: 'Suspensión de Flanes', desc: 'Amortigua mejor y amplía la ventana de aterrizaje limpio.', base: 45, mult: 1.58, max: 10, stat: l => `+${l * 6}% control` },
+        { id: 'pigeons', name: 'Público de Palomas', desc: 'Multiplica la Facha por cada truco, aro y wheelie.', base: 65, mult: 1.62, max: 16, stat: l => `x${(1 + l * 0.4).toFixed(2)}` },
+        { id: 'turbo', name: 'Turbo Mate Cósmico', desc: 'Desbloquea propulsión con Shift o el botón ⚡.', base: 110, mult: 1.74, max: 10, stat: l => (l === 0 ? 'Bloqueado' : `Niv. ${l}`) },
+        { id: 'bot', name: 'Piloto Fantasma', desc: 'Suma Facha automáticamente cada segundo.', base: 165, mult: 1.7, max: 16, stat: l => `+${fmt(autoRateFor(l))}/s` }
+      ];
+
+      const POWERS = [
+        { id: 'slowmo', name: 'Tiempo Lento', emoji: '⏱️', key: '1', unlockCost: 110, upgBase: 140, upgMult: 1.75, max: 6, durBase: 4.0, durAdd: 1.0, cdBase: 11, cdSub: 0.9, desc: 'Ralentiza el mundo a 0.35x para clavar flips épicos.' },
+        { id: 'clone', name: 'Clonación Cuántica', emoji: '👥', key: '2', unlockCost: 260, upgBase: 280, upgMult: 1.85, max: 5, durBase: 6.5, durAdd: 1.5, cdBase: 15, cdSub: 1.1, desc: 'Invoca clones de neón que copian tus trucos y suman Facha.' },
+        { id: 'magnet', name: 'Imán de Choris', emoji: '🧲', key: '3', unlockCost: 180, upgBase: 210, upgMult: 1.72, max: 5, durBase: 7.0, durAdd: 1.6, cdBase: 13, cdSub: 0.9, desc: 'Atrae aros dorados y choripanes directo hacia vos.' },
+        { id: 'moon', name: 'Gravedad Lunar', emoji: '🪶', key: '4', unlockCost: 340, upgBase: 360, upgMult: 1.88, max: 5, durBase: 5.5, durAdd: 1.2, cdBase: 16, cdSub: 1.1, desc: 'Flotás como en la Luna para meter triples y cuádruples flips.' },
+        { id: 'stabilize', name: 'Autoestabilización', emoji: '🧭', key: '5', unlockCost: 220, upgBase: 240, upgMult: 1.75, max: 5, durBase: 6.5, durAdd: 1.8, cdBase: 14, cdSub: 1.0, desc: 'Giroscopio mágico: te endereza solo en el aire para clavar el aterrizaje.' },
+        { id: 'aura', name: 'Farmeo de Aura', emoji: '💜', key: '6', unlockCost: 420, upgBase: 460, upgMult: 1.9, max: 5, durBase: 4.5, durAdd: 0.9, cdBase: 17, cdSub: 1.1, desc: 'Pose Piccolo, Superman, Tailwhip, Can Can o Mewing aleatorio. ¡Lluvia de Facha!' }
+      ];
+
+      const AURA_TRICKS = [
+        { id: 'piccolo', name: 'POSE PICCOLO', sub: 'AURA INFINITA + CAPA', color: '#e9d5ff' },
+        { id: 'superman', name: 'SUPERMAN BMX', sub: 'EXTENDIDO EN EL AIRE', color: '#38e4ae' },
+        { id: 'cancan', name: 'NO FOOTED CAN CAN', sub: 'PIERNAS AL VIENTO', color: '#ffd166' },
+        { id: 'tailwhip', name: 'TAILWHIP PRO', sub: 'CUADRO GIRANDO', color: '#5ce1e6' },
+        { id: 'mewing', name: 'MEWING DE RUTA', sub: 'SHHH... +AURA', color: '#c084fc' }
+      ];
+
+      function powerCost(p) {
+        const lvl = state.powers[p.id] || 0;
+        if (lvl === 0) return p.unlockCost;
+        return Math.round(p.upgBase * Math.pow(p.upgMult, lvl - 1));
+      }
+      function powerDur(p) {
+        const lvl = state.powers[p.id] || 1;
+        return p.durBase + (lvl - 1) * p.durAdd;
+      }
+      function powerCd(p) {
+        const lvl = state.powers[p.id] || 1;
+        return Math.max(4.5, p.cdBase - (lvl - 1) * p.cdSub);
+      }
+
+      const MISSIONS = [
+        { type: 'flip', target: 1, title: 'Meté 1 Flip', reward: 60 },
+        { type: 'ring', target: 3, title: 'Pasá por 3 Aros', reward: 95 },
+        { type: 'wheelie', target: 2, title: '2 ticks de Wheelie', reward: 110 },
+        { type: 'perfect', target: 2, title: 'Clavá 2 aterrizajes perfectos', reward: 150 },
+        { type: 'flip', target: 3, title: 'Meté 3 Flips', reward: 240 },
+        { type: 'chori', target: 2, title: 'Agarrá 2 Choripanes', reward: 280 },
+        { type: 'double', target: 1, title: 'Tirate un Doble Flip', reward: 420 },
+        { type: 'ring', target: 8, title: 'Pasá por 8 Aros', reward: 520 },
+        { type: 'perfect', target: 5, title: '5 aterrizajes perfectos', reward: 780 },
+        { type: 'flip', target: 8, title: 'Meté 8 Flips', reward: 1100 }
+      ];
+
+      const HATS = [
+        { id: 'none', name: 'Sin Gorra', cost: 0, bonus: 1.0, desc: 'Al viento, como viene.' },
+        { id: 'party', name: 'Cono de Fiesta', cost: 80, bonus: 1.1, desc: 'Clásico de brindis. +10% Facha.' },
+        { id: 'cap', name: 'Visera para Atrás', cost: 320, bonus: 1.2, desc: 'Actitud de plaza. +20% Facha.' },
+        { id: 'shades', name: 'Lentes Pixel + Vincha', cost: 1100, bonus: 1.35, desc: 'Modo fachero. +35% Facha.' },
+        { id: 'wizard', name: 'Sombrero Mago', cost: 4200, bonus: 1.55, desc: 'Trucos ilegales. +55% Facha.' },
+        { id: 'crown', name: 'Corona Flotante', cost: 16000, bonus: 1.85, desc: 'El rey de la cuadra. +85% Facha.' }
+      ];
+
+      const FLIP_NAMES = [
+        'BACKFLIP',
+        'FRONTFLIP',
+        'GIRO DEL TÍO',
+        'TROMPO CÓSMICO',
+        'SUPERMAN CHOTO',
+        'PIRUETA 2027'
+      ];
+
+      // ============================================================
+      // ESTADO PERSISTENTE
+      // ============================================================
+      let state = {
+        facha: 0,
+        bestCombo: 0,
+        bestDist: 0,
+        totalFlips: 0,
+        bikeTier: 0,
+        upgrades: { chain: 0, springs: 0, bolts: 0, flan: 0, pigeons: 0, turbo: 0, bot: 0 },
+        powers: { slowmo: 0, clone: 0, magnet: 0, moon: 0, stabilize: 0, aura: 0 },
+        ownedHats: ['none'],
+        equippedHat: 'none',
+        missionIdx: 0,
+        missionProg: 0,
+        tutorialDone: false,
+        soundOn: true,
+        partyMode: false,
+        unlockedManual: false
+      };
+
+      function autoRateFor(lvl) {
+        if (lvl <= 0) return 0;
+        const m = BIKES[state.bikeTier].mult;
+        return lvl * (5 + lvl * 2.2) * Math.sqrt(m);
+      }
+
+      function upgCost(u) {
+        return Math.round(u.base * Math.pow(u.mult, state.upgrades[u.id] || 0));
+      }
+
+      function hatBonus() {
+        const h = HATS.find(x => x.id === state.equippedHat);
+        return h ? h.bonus : 1.0;
+      }
+
+      function advanceMission(type, amount = 1) {
+        if (isLocked()) return;
+        const m = MISSIONS[state.missionIdx % MISSIONS.length];
+        if (!m || m.type !== type) return;
+        state.missionProg += amount;
+        if (state.missionProg >= m.target) {
+          const cycleBonus = 1 + Math.floor(state.missionIdx / MISSIONS.length) * 0.8;
+          const reward = Math.round(m.reward * BIKES[state.bikeTier].mult * cycleBonus);
+          state.facha += reward;
+          state.missionIdx += 1;
+          state.missionProg = 0;
+          pulseFacha();
+          spawnFirework(player.x + 60, player.y - 105, 34);
+          showBanner('¡MISIÓN CUMPLIDA!', `+${fmt(reward)} FACHA`, '#38e4ae', 1200);
+          sfx.evolve();
+          saveState();
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          state = {
+            ...state,
+            ...p,
+            upgrades: { ...state.upgrades, ...(p.upgrades || {}) },
+            powers: { ...state.powers, ...(p.powers || {}) },
+            ownedHats: Array.isArray(p.ownedHats) ? p.ownedHats : ['none']
+          };
+        } catch (_) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      loadState();
+
+      // ============================================================
+      // AUDIO (Web Audio API sintetizado)
+      // ============================================================
+      let actx = null;
+      let masterGain = null;
+      function audio() {
+        if (!state.soundOn) return null;
+        if (!actx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          actx = new AC();
+          masterGain = actx.createGain();
+          masterGain.gain.value = 0.22;
+          masterGain.connect(actx.destination);
+        }
+        if (actx.state === 'suspended') actx.resume().catch(() => {});
+        return actx;
+      }
+
+      function tone(f1, f2, dur, type = 'triangle', vol = 0.45, delay = 0) {
+        const c = audio();
+        if (!c || !masterGain) return;
+        const t = c.currentTime + delay;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f1, t);
+        if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g);
+        g.connect(masterGain);
+        o.start(t);
+        o.stop(t + dur + 0.02);
+      }
+
+      const sfx = {
+        jump: () => { tone(190, 480, 0.14, 'triangle', 0.5); tone(260, 560, 0.11, 'sine', 0.25); },
+        bounce: () => { tone(140, 620, 0.2, 'sine', 0.55); tone(210, 720, 0.18, 'triangle', 0.3, 0.04); },
+        flip: n => tone(360 + Math.min(n, 6) * 55, 760 + Math.min(n, 6) * 70, 0.13, 'sine', 0.38),
+        ring: () => { tone(880, 1320, 0.11, 'sine', 0.4); tone(1320, 1760, 0.14, 'triangle', 0.3, 0.05); },
+        land: big => {
+          tone(big ? 440 : 280, big ? 660 : 380, 0.15, 'triangle', 0.48);
+          if (big) {
+            tone(554, 880, 0.18, 'triangle', 0.38, 0.06);
+            tone(659, 988, 0.22, 'sine', 0.35, 0.12);
+          }
+        },
+        crash: () => { tone(190, 48, 0.26, 'sawtooth', 0.42); tone(120, 35, 0.22, 'square', 0.2, 0.03); },
+        buy: () => { tone(523, 659, 0.09, 'square', 0.26); tone(659, 1046, 0.14, 'triangle', 0.32, 0.07); },
+        evolve: () => {
+          [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.04, 0.18, 'triangle', 0.38, i * 0.075));
+        },
+        turbo: () => tone(110 + Math.random() * 40, 210, 0.08, 'sawtooth', 0.12),
+        pop: () => tone(240 + Math.random() * 140, 65, 0.14, 'sawtooth', 0.14)
+      };
+
+      // ============================================================
+      // UTILIDADES UI
+      // ============================================================
+      function fmt(n) {
+        if (!Number.isFinite(n)) return '0';
+        n = Math.floor(n);
+        if (n < 1000) return String(n);
+        if (n < 1e6) return (n / 1000).toFixed(n < 10000 ? 1 : 0).replace(/\.0$/, '') + 'k';
+        if (n < 1e9) return (n / 1e6).toFixed(2).replace(/\.00$/, '') + 'M';
+        return (n / 1e9).toFixed(2) + 'B';
+      }
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+      }
+
+      const bannerEl = document.getElementById('stunt-banner');
+      const bannerMain = document.getElementById('stunt-main');
+      const bannerSub = document.getElementById('stunt-sub');
+      let bannerTimer = null;
+      function showBanner(main, sub = '', color = '#ffd166', dur = 950) {
+        bannerMain.textContent = main;
+        bannerMain.style.color = color;
+        bannerSub.textContent = sub;
+        bannerEl.classList.add('show');
+        clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => bannerEl.classList.remove('show'), dur);
+      }
+
+      const fachaBadge = document.getElementById('facha-badge');
+      function pulseFacha() {
+        fachaBadge.classList.remove('pop');
+        void fachaBadge.offsetWidth;
+        fachaBadge.classList.add('pop');
+        setTimeout(() => fachaBadge.classList.remove('pop'), 110);
+      }
+
+      // ============================================================
+      // LOCK SCREEN
+      // ============================================================
+      const lockScreen = document.getElementById('lock-screen');
+      const bypassBtn = document.getElementById('btn-bypass');
+      const unlockTs = new Date(UNLOCK_ISO).getTime();
+      if (!ALLOW_PREVIEW_BYPASS) bypassBtn.style.display = 'none';
+
+      function isLocked() {
+        return Date.now() < unlockTs && !state.unlockedManual;
+      }
+
+      function updateLock() {
+        const diff = unlockTs - Date.now();
+        if (diff <= 0 || state.unlockedManual) {
+          lockScreen.classList.add('hidden');
+          return;
+        }
+        lockScreen.classList.remove('hidden');
+        const d = Math.floor(diff / 86400000);
+        const h = Math.floor((diff % 86400000) / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        document.getElementById('cd-d').textContent = String(d).padStart(2, '0');
+        document.getElementById('cd-h').textContent = String(h).padStart(2, '0');
+        document.getElementById('cd-m').textContent = String(m).padStart(2, '0');
+        document.getElementById('cd-s').textContent = String(s).padStart(2, '0');
+      }
+      setInterval(updateLock, 500);
+      updateLock();
+
+      bypassBtn.addEventListener('click', () => {
+        audio();
+        state.unlockedManual = true;
+        saveState();
+        lockScreen.classList.add('hidden');
+        // Resetea al inicio para el jugador
+        player.x = 120;
+        player.y = terrainY(120) - 24;
+        player.vx = 180;
+        player.vy = 0;
+        player.angle = 0;
+        player.angVel = 0;
+        player.combo = 1;
+        player.crashed = 0;
+        spawnFirework(player.x + 140, player.y - 120, 42);
+        spawnFirework(player.x + 320, player.y - 150, 36);
+        sfx.evolve();
+        if (!state.tutorialDone) {
+          startTutorial();
+        } else {
+          showBanner('¡FELIZ 2027!', 'A ROMPER LA BICI', '#38e4ae', 1400);
+        }
+      });
+
+      // ============================================================
+      // CANVAS & RENDERING SETUP
+      // ============================================================
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let DPR = 1;
+
+      function resize() {
+        W = Math.max(320, window.innerWidth);
+        H = Math.max(240, window.innerHeight);
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // ============================================================
+      // MUNDO PROCEDURAL (TERRENO, RAMPAS, AROS, PALOMAS, COLCHONES)
+      // ============================================================
+      const RAMP_PERIOD = 860;
+
+      function baseTerrainY(x) {
+        return Math.sin(x * 0.0033) * 44
+          + Math.sin(x * 0.0085 + 1.4) * 20
+          + Math.cos(x * 0.0017) * 28;
+      }
+
+      function rampOffset(x) {
+        const seg = ((x % RAMP_PERIOD) + RAMP_PERIOD) % RAMP_PERIOD;
+        // Rampa de despegue en [420, 620]
+        if (seg >= 420 && seg <= 620) {
+          const t = (seg - 420) / 200;
+          return -Math.pow(t, 1.65) * 92;
+        }
+        return 0;
+      }
+
+      function terrainY(x) {
+        return baseTerrainY(x) + rampOffset(x);
+      }
+
+      function terrainSlope(x) {
+        const e = 4;
+        return Math.atan2(terrainY(x + e) - terrainY(x - e), e * 2);
+      }
+
+      function isOnRamp(x) {
+        const seg = ((x % RAMP_PERIOD) + RAMP_PERIOD) % RAMP_PERIOD;
+        return seg >= 420 && seg <= 620;
+      }
+
+      // Entidades generadas por delante de la cámara
+      const worldObjects = [];
+      let nextChunkIndex = 0;
+
+      function ensureWorld(targetX) {
+        const curChunk = Math.floor((targetX - 600) / RAMP_PERIOD);
+        // Limpiar viejos
+        while (worldObjects.length && worldObjects[0].x < targetX - 900) {
+          worldObjects.shift();
+        }
+        if (nextChunkIndex < curChunk) nextChunkIndex = curChunk;
+        while (nextChunkIndex * RAMP_PERIOD < targetX + 2200) {
+          const rx = nextChunkIndex * RAMP_PERIOD;
+          // 1. Aros dorados en el arco de salto de cada rampa
+          const launchY = terrainY(rx + 615);
+          for (let i = 0; i < 3; i++) {
+            worldObjects.push({
+              type: 'ring',
+              x: rx + 700 + i * 74,
+              y: launchY - 75 - Math.sin((i / 2) * Math.PI) * 58,
+              hit: false,
+              phase: i * 0.9
+            });
+          }
+          // 2. Bandada de palomas en zona plana
+          const px = rx + 190 + Math.random() * 110;
+          for (let i = 0; i < 2; i++) {
+            worldObjects.push({
+              type: 'pigeon',
+              x: px + i * 32,
+              y: terrainY(px + i * 32),
+              hit: false,
+              flying: false,
+              vx: 0, vy: 0, flap: Math.random() * 6
+            });
+          }
+          // 3. Boost pad o colchón elástico alternando
+          if (nextChunkIndex % 2 === 0 && nextChunkIndex > 0) {
+            const bx = rx + 260;
+            worldObjects.push({ type: 'boost', x: bx, y: terrainY(bx), hit: false });
+          } else if (nextChunkIndex > 0) {
+            const mx = rx + 820;
+            worldObjects.push({ type: 'mattress', x: mx, y: terrainY(mx), hit: false, squash: 0 });
+          }
+          // 4. Choripán flotante (recarga turbo + bonus)
+          if (nextChunkIndex % 2 === 1) {
+            const cx = rx + 340;
+            worldObjects.push({ type: 'chori', x: cx, y: terrainY(cx) - 42, hit: false, phase: Math.random() * 6 });
+          }
+          nextChunkIndex++;
+        }
+      }
+
+      // Estrellas, nubes y partículas
+      const stars = Array.from({ length: 75 }, () => ({
+        x: Math.random(),
+        y: Math.random() * 0.62,
+        r: 0.9 + Math.random() * 2.2,
+        p: Math.random() * Math.PI * 2
+      }));
+
+      const clouds = Array.from({ length: 7 }, () => ({
+        x: Math.random() * 1800,
+        y: 0.1 + Math.random() * 0.32,
+        s: 0.65 + Math.random() * 0.75,
+        spd: 8 + Math.random() * 14
+      }));
+
+      const particles = [];
+      const shockwaves = [];
+      const popups = [];
+      const trailPoints = [];
+      const afterImages = []; // para slow-mo bullet time
+      const cloneHistory = []; // historial para bici-clones cuánticos
+
+      const powerRuntime = {
+        slowmo: { active: 0, cd: 0, maxCd: 1 },
+        clone: { active: 0, cd: 0, maxCd: 1 },
+        magnet: { active: 0, cd: 0, maxCd: 1 },
+        moon: { active: 0, cd: 0, maxCd: 1 },
+        stabilize: { active: 0, cd: 0, maxCd: 1 },
+        aura: { active: 0, cd: 0, maxCd: 1 }
+      };
+      let currentAuraTrick = AURA_TRICKS[0];
+      let auraTickAccum = 0;
+
+      const tut = {
+        active: false,
+        step: 0, // 0=gas, 1=jump, 2=flip, 3=land
+        gasTimer: 0,
+        spinAccum: 0
+      };
+      const tutOverlay = document.getElementById('tut-overlay');
+      const tutIcon = document.getElementById('tut-icon');
+      const tutText = document.getElementById('tut-text');
+      const slowmoFx = document.getElementById('slowmo-fx');
+
+      function clearTutHighlights() {
+        document.querySelectorAll('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
+      }
+
+      function startTutorial() {
+        if (isLocked()) return;
+        closeShop();
+        tut.active = true;
+        tut.step = 0;
+        tut.gasTimer = 0;
+        tut.spinAccum = 0;
+        player.x = 120;
+        player.y = terrainY(120) - 24;
+        player.vx = 130;
+        player.vy = 0;
+        player.angle = 0;
+        player.angVel = 0;
+        player.grounded = true;
+        player.crashed = 0;
+        player.pendingFlips = 0;
+        player.pendingBonus = 0;
+        document.body.classList.add('cine-on');
+        tutOverlay.classList.add('show');
+        applyTutStepUI();
+      }
+
+      function endTutorial(completed) {
+        tut.active = false;
+        tutOverlay.classList.remove('show');
+        document.body.classList.remove('cine-on');
+        clearTutHighlights();
+        if (completed && !state.tutorialDone) {
+          state.tutorialDone = true;
+          state.facha += 100;
+          pulseFacha();
+          spawnFirework(player.x + 80, player.y - 110, 42);
+          spawnFirework(player.x - 40, player.y - 90, 32);
+          showBanner('¡LISTO, ROMPELA!', '+100 FACHA REGALO', '#38e4ae', 1500);
+          sfx.evolve();
+        } else if (completed) {
+          spawnFirework(player.x + 60, player.y - 100, 34);
+          showBanner('¡TUTORIAL COMPLETO!', 'A VOLAR', '#38e4ae', 1100);
+          sfx.land(true);
+        } else {
+          state.tutorialDone = true;
+        }
+        saveState();
+      }
+
+      function applyTutStepUI() {
+        clearTutHighlights();
+        if (!tut.active) return;
+        if (tut.step === 0) {
+          tutIcon.textContent = '»';
+          tutText.textContent = 'MANTENÉ GAS';
+          document.getElementById('ctrl-gas').classList.add('tut-highlight');
+        } else if (tut.step === 1) {
+          tutIcon.textContent = '⤒';
+          tutText.textContent = '¡SALTÁ!';
+          document.getElementById('ctrl-jump').classList.add('tut-highlight');
+        } else if (tut.step === 2) {
+          tutIcon.textContent = '↺';
+          tutText.textContent = 'GIRÁ EL JOYSTICK';
+          document.getElementById('joy-base').classList.add('tut-highlight');
+        } else if (tut.step === 3) {
+          tutIcon.textContent = '✨';
+          tutText.textContent = 'SOLTÁ Y CLAVALA';
+        }
+      }
+
+      function activatePower(id) {
+        if (isLocked()) return;
+        const p = POWERS.find(x => x.id === id);
+        if (!p) return;
+        const lvl = state.powers[id] || 0;
+        if (lvl <= 0) {
+          openShop();
+          document.querySelector('.tab-pill[data-tab="powers"]')?.click();
+          return;
+        }
+        const rt = powerRuntime[id];
+        if (rt.cd > 0 || rt.active > 0) return;
+        rt.active = powerDur(p);
+        rt.cd = powerCd(p);
+        rt.maxCd = rt.cd;
+        audio();
+        if (id === 'slowmo') {
+          tone(600, 140, 0.35, 'sine', 0.45);
+          showBanner('⏱️ TIEMPO LENTO', 'MODO MATRIX', '#5ce1e6', 900);
+        } else if (id === 'clone') {
+          sfx.evolve();
+          showBanner('👥 CLONACIÓN!', `x${Math.min(3, 1 + Math.floor((lvl + 1) / 2))} BICIS`, '#a78bfa', 950);
+          spawnBurst(player.x, player.y, 18, ['#a78bfa', '#5ce1e6', '#fff8eb'], 210, 120);
+        } else if (id === 'magnet') {
+          sfx.ring();
+          showBanner('🧲 IMÁN ACTIVO', 'TODO PARA VOS', '#ff5470', 850);
+        } else if (id === 'moon') {
+          sfx.bounce();
+          showBanner('🪶 GRAVEDAD LUNAR', 'A VOLAR ALTO', '#ffd166', 900);
+        } else if (id === 'stabilize') {
+          sfx.ring();
+          showBanner('🧭 AUTOESTABILIZADO', 'CLAVÁS SÍ O SÍ', '#5ce1e6', 950);
+          spawnBurst(player.x, player.y, 14, ['#5ce1e6', '#38e4ae', '#fff8eb'], 180, 120);
+        } else if (id === 'aura') {
+          // Elegir un truco de aura aleatorio distinto al anterior
+          const pool = AURA_TRICKS.filter(t => t.id !== currentAuraTrick.id);
+          currentAuraTrick = pool[Math.floor(Math.random() * pool.length)];
+          auraTickAccum = 0;
+          player.shake = 8;
+          sfx.evolve();
+          showBanner(`⚡ ${currentAuraTrick.name}`, currentAuraTrick.sub, currentAuraTrick.color, 1300);
+          spawnBurst(player.x, player.y, 26, ['#c084fc', '#a855f7', '#ffd166', '#fff8eb'], 260, 80);
+          shockwaves.push({ x: player.x, y: player.y, r: 10, maxR: 92, color: '#c084fc', life: 0.45, maxLife: 0.45 });
+        }
+      }
+
+      document.getElementById('btn-skip-tut').addEventListener('click', () => endTutorial(false));
+      document.getElementById('btn-tut').addEventListener('click', () => {
+        audio();
+        startTutorial();
+      });
+      document.querySelectorAll('.pwr-btn').forEach(btn => {
+        btn.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          activatePower(btn.dataset.pwr);
+        });
+      });
+
+      function addParticle(x, y, vx, vy, r, color, life, grav = 320, kind = 'dot') {
+        particles.push({ x, y, vx, vy, r, color, life, maxLife: life, grav, kind });
+      }
+
+      function spawnBurst(x, y, count, colors, speed = 190, grav = 280) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = speed * (0.28 + Math.random() * 0.85);
+          addParticle(
+            x, y,
+            Math.cos(a) * sp,
+            Math.sin(a) * sp - 35,
+            2.5 + Math.random() * 4.2,
+            colors[i % colors.length],
+            0.42 + Math.random() * 0.5,
+            grav
+          );
+        }
+      }
+
+      function spawnFirework(x, y, count = 34) {
+        const cols = ['#ffd166', '#ff5470', '#38e4ae', '#5ce1e6', '#a78bfa', '#fff8eb'];
+        spawnBurst(x, y, count, cols, 240, 140);
+        shockwaves.push({ x, y, r: 8, maxR: 72, color: cols[Math.floor(Math.random() * cols.length)], life: 0.42, maxLife: 0.42 });
+        if (!isLocked()) sfx.pop();
+      }
+
+      function spawnPopup(x, y, text, color = '#ffd166', size = 20) {
+        popups.push({ x, y, vy: -72, text, color, size, life: 1.05, maxLife: 1.05 });
+      }
+
+      // ============================================================
+      // JUGADOR, BUFANDA Y FÍSICA
+      // ============================================================
+      const player = {
+        x: 120,
+        y: terrainY(120) - 24,
+        vx: 160,
+        vy: 0,
+        angle: 0,
+        angVel: 0,
+        grounded: true,
+        wheelRot: 0,
+        airTime: 0,
+        maxAirHeight: 0,
+        airSpinAccum: 0,
+        pendingFlips: 0,
+        pendingBonus: 0,
+        pendingRings: 0,
+        combo: 1,
+        comboTimer: 0,
+        wheelieTime: 0,
+        crashed: 0,
+        hitStop: 0,
+        shake: 0,
+        turboEnergy: 100,
+        pedalPhase: 0,
+        suspBounce: 0,
+        suspRear: 0,
+        suspFront: 0,
+        suspVelRear: 0,
+        suspVelFront: 0,
+        tireSquashRear: 0,
+        tireSquashFront: 0,
+        riderBob: 0,
+        riderBobVel: 0,
+        riderHipShift: 0,
+        coyoteTime: 0,
+        jumpBuffer: 0,
+        tucking: false,
+        lastMilestone: 0
+      };
+
+      // Bufanda con física trailing (6 nodos)
+      const scarf = Array.from({ length: 7 }, () => ({ x: player.x, y: player.y }));
+
+      const input = { tiltBack: false, tiltFwd: false, gas: false, brake: false, jump: false, turbo: false };
+      const joy = { active: false, pointerId: null, x: 0, y: 0, lastAng: null, twistDelta: 0 };
+      let camX = 0;
+      let camY = 0;
+      let camZoom = 1;
+      let timeNow = 0;
+      let lastTs = performance.now();
+      let autoAccum = 0;
+      let dustCooldown = 0;
+      let turboSfxCooldown = 0;
+
+      function executeJump() {
+        const bike = BIKES[state.bikeTier];
+        const moonBoost = powerRuntime.moon.active > 0 ? 1.18 : 1.0;
+        const power = 500 * bike.jump * (1 + state.upgrades.springs * 0.1) * moonBoost;
+        player.vy = -power;
+        player.grounded = false;
+        player.coyoteTime = 0;
+        player.jumpBuffer = 0;
+        player.y -= 6;
+        player.suspVelRear = -95;
+        player.suspVelFront = -115;
+        // Pequeño empujón según inclinación que estés apretando
+        player.angVel += input.tiltBack ? -2.0 : input.tiltFwd ? 1.8 : -0.7;
+        spawnBurst(player.x, player.y + 18, 10, ['#fff8eb', '#ffd166', '#38e4ae'], 125, 220);
+        sfx.jump();
+      }
+
+      function doJump() {
+        if (isLocked() || player.crashed > 0) return;
+        if (player.grounded || player.coyoteTime > 0) {
+          executeJump();
+        } else {
+          // Jump buffer: si apretás un toque antes de tocar el piso, salta solo al caer
+          player.jumpBuffer = 0.13;
+        }
+      }
+
+      // Controles teclado separados (W/↑ Gas, S/↓ Freno, A/← Inclinar atrás, D/→ Inclinar adelante, Espacio Saltar, Shift Turbo)
+      window.addEventListener('keydown', e => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code) || e.key === ' ') {
+          if (!isLocked()) e.preventDefault();
+        }
+        if (!isLocked()) audio();
+        if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') input.tiltBack = true;
+        if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') input.tiltFwd = true;
+        if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') input.gas = true;
+        if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') input.brake = true;
+        if (e.key === 'Shift') input.turbo = true;
+        if (e.key === '1') activatePower('slowmo');
+        if (e.key === '2') activatePower('clone');
+        if (e.key === '3') activatePower('magnet');
+        if (e.key === '4') activatePower('moon');
+        if (e.key === '5') activatePower('stabilize');
+        if (e.key === '6') activatePower('aura');
+        if (e.code === 'Space' && !e.repeat) {
+          input.jump = true;
+          doJump();
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') input.tiltBack = false;
+        if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') input.tiltFwd = false;
+        if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') input.gas = false;
+        if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') input.brake = false;
+        if (e.key === 'Shift') input.turbo = false;
+        if (e.code === 'Space') input.jump = false;
+      });
+
+      // Controles táctiles
+      function bindPad(id, key, onDown) {
+        const el = document.getElementById(id);
+        const down = e => {
+          e.preventDefault();
+          audio();
+          input[key] = true;
+          el.classList.add('active');
+          if (onDown) onDown();
+        };
+        const up = e => {
+          e.preventDefault();
+          input[key] = false;
+          el.classList.remove('active');
+        };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('pointerleave', up);
+      }
+      // Pedalea: toque rápido = impulso; cuanto más rápido toques, más acelerás
+      let pedalStamp = 0, pedalStreak = 0, pedalMeter = 0, pedalQueued = 0;
+      const btnGas = document.getElementById('ctrl-gas');
+      const doPedal = () => {
+        const now = performance.now() / 1000;
+        const gap = now - pedalStamp;
+        pedalStamp = now;
+        pedalStreak = gap < 0.7 ? Math.min(pedalStreak + 1, 12) : 1;
+        pedalQueued += 360 * pedalStreak;          // empujón inmediato al tocar
+        pedalMeter = Math.min(1, pedalMeter + 0.16 * pedalStreak); // cadencia sostenida
+        btnGas.classList.add('pedal-flash');
+        setTimeout(() => btnGas.classList.remove('pedal-flash'), 90);
+      };
+      btnGas.addEventListener('pointerdown', e => { e.preventDefault(); doPedal(); });
+      btnGas.addEventListener('touchstart', e => { e.preventDefault(); doPedal(); }, {passive: false});
+
+      bindPad('ctrl-turbo', 'turbo');
+      bindPad('ctrl-jump', 'jump', doJump);
+
+      // Joystick analógico + giro circular (pointer capture para no perder control al salir del círculo)
+      const joyBase = document.getElementById('joy-base');
+      const joyKnob = document.getElementById('joy-knob');
+
+      function updateJoyFromPointer(clientX, clientY) {
+        const rect = joyBase.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const maxR = rect.width * 0.34;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+
+        // Detectar giro circular tipo perilla cuando estás lejos del centro
+        if (dist > 14) {
+          const ang = Math.atan2(dy, dx);
+          if (joy.lastAng !== null) {
+            let dAng = Math.atan2(Math.sin(ang - joy.lastAng), Math.cos(ang - joy.lastAng));
+            // Si el jugador gira el joystick en círculo, suma rotación directa a la bici!
+            joy.twistDelta += Math.max(-0.45, Math.min(0.45, dAng));
+          }
+          joy.lastAng = ang;
+        } else {
+          joy.lastAng = null;
+        }
+
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joy.x = dx / maxR; // -1 (izquierda / backflip) a +1 (derecha / frontflip)
+        joy.y = dy / maxR;
+      }
+
+      function renderJoyKnob() {
+        const rect = joyBase.getBoundingClientRect();
+        const maxR = Math.max(24, rect.width * 0.34);
+        const effX = joy.active ? joy.x : (input.tiltFwd ? 1 : input.tiltBack ? -1 : 0);
+        const effY = joy.active ? joy.y : 0;
+        joyKnob.style.transform = `translate(${effX * maxR}px, ${effY * maxR}px)`;
+        const mag = Math.abs(effX);
+        joyKnob.classList.toggle('active', mag > 0.08);
+        joyBase.classList.toggle('tilting', mag > 0.12 && mag < 0.82);
+        joyBase.classList.toggle('max-tilt', mag >= 0.82);
+        joyBase.classList.toggle('tilt-left', effX < -0.16);
+        joyBase.classList.toggle('tilt-right', effX > 0.16);
+        joyKnob.textContent = effX < -0.18 ? '↺' : effX > 0.18 ? '↻' : '◎';
+      }
+
+      joyBase.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        audio();
+        joy.active = true;
+        joy.pointerId = e.pointerId;
+        joy.lastAng = null;
+        joy.twistDelta = 0;
+        try { joyBase.setPointerCapture(e.pointerId); } catch (_) {}
+        updateJoyFromPointer(e.clientX, e.clientY);
+        renderJoyKnob();
+      });
+
+      joyBase.addEventListener('pointermove', e => {
+        if (!joy.active || e.pointerId !== joy.pointerId) return;
+        e.preventDefault();
+        updateJoyFromPointer(e.clientX, e.clientY);
+        renderJoyKnob();
+      });
+
+      function endJoy(e) {
+        if (!joy.active || (e && e.pointerId !== undefined && e.pointerId !== joy.pointerId)) return;
+        joy.active = false;
+        joy.pointerId = null;
+        joy.x = 0;
+        joy.y = 0;
+        joy.lastAng = null;
+        joy.twistDelta = 0;
+        renderJoyKnob();
+      }
+      joyBase.addEventListener('pointerup', endJoy);
+      joyBase.addEventListener('pointercancel', endJoy);
+      joyBase.addEventListener('lostpointercapture', endJoy);
+
+      // ============================================================
+      // UPDATE FÍSICA + JUEGO
+      // ============================================================
+      function update(rawDt) {
+        rawDt = Math.min(rawDt, 0.045);
+
+        // Cooldowns & duración de poderes en tiempo real
+        for (const p of POWERS) {
+          const rt = powerRuntime[p.id];
+          if (rt.active > 0) rt.active = Math.max(0, rt.active - rawDt);
+          if (rt.cd > 0 && rt.active <= 0) rt.cd = Math.max(0, rt.cd - rawDt);
+        }
+
+        // Ralentización de tiempo (por poder Tiempo Lento o durante el tutorial)
+        let timeScale = 1.0;
+        if (!isLocked() && powerRuntime.slowmo.active > 0) timeScale = 0.36;
+        if (tut.active) {
+          if (tut.step === 1) timeScale = 0.28;
+          else if (tut.step === 2) timeScale = 0.2;
+          else if (tut.step === 3 && !player.grounded) timeScale = 0.55;
+        }
+        slowmoFx.classList.toggle('active', timeScale < 0.9);
+
+        const dt = rawDt * timeScale;
+        timeNow += dt;
+
+        // Progreso del tutorial cinemático
+        if (tut.active) {
+          if (tut.step === 0 && input.gas) {
+            tut.gasTimer += rawDt;
+            if (tut.gasTimer >= 0.72) {
+              tut.step = 1;
+              applyTutStepUI();
+            }
+          } else if (tut.step === 1 && !player.grounded && player.airTime > 0.08) {
+            tut.step = 2;
+            tut.spinAccum = 0;
+            applyTutStepUI();
+          } else if (tut.step === 2 && !player.grounded) {
+            if (Math.abs(joy.active ? joy.x : ((input.tiltFwd ? 1 : 0) - (input.tiltBack ? 1 : 0))) > 0.2 || Math.abs(joy.twistDelta) > 0.02) {
+              tut.spinAccum += rawDt;
+              if (tut.spinAccum >= 0.38) {
+                tut.step = 3;
+                applyTutStepUI();
+              }
+            }
+          } else if (tut.step === 3 && player.grounded && player.airTime === 0) {
+            endTutorial(true);
+          }
+        }
+
+        // Hit-stop micro-freeze para que los aterrizajes grosos se sientan brutales
+        if (player.hitStop > 0) {
+          player.hitStop -= dt;
+          return;
+        }
+
+        if (player.shake > 0) player.shake = Math.max(0, player.shake - dt * 36);
+        if (dustCooldown > 0) dustCooldown -= dt;
+        if (turboSfxCooldown > 0) turboSfxCooldown -= dt;
+        // Física de suspensión tipo resorte (trasera y delantera independientes)
+        const stiff = 160 + state.upgrades.flan * 10;
+        const damp = 14 + state.upgrades.flan * 0.8;
+        player.suspVelRear += (-stiff * player.suspRear - damp * player.suspVelRear) * dt;
+        player.suspRear += player.suspVelRear * dt;
+        player.suspVelFront += (-stiff * player.suspFront - damp * player.suspVelFront) * dt;
+        player.suspFront += player.suspVelFront * dt;
+        player.suspRear = Math.max(-10, Math.min(10, player.suspRear));
+        player.suspFront = Math.max(-10, Math.min(10, player.suspFront));
+        player.suspBounce = (player.suspRear + player.suspFront) * 0.5;
+        // Squash-and-stretch de los neumáticos
+        player.tireSquashRear *= Math.pow(0.015, dt);
+        player.tireSquashFront *= Math.pow(0.015, dt);
+        // Inercia secundaria del cuerpo del piloto (rebota con retardo respecto a la bici)
+        const targetBob = (player.grounded && input.gas ? -3.5 : 0) + Math.max(-4, Math.min(6, player.suspBounce * 0.55));
+        player.riderBobVel += (-210 * (player.riderBob - targetBob) - 16 * player.riderBobVel) * dt;
+        player.riderBob += player.riderBobVel * dt;
+        if (player.coyoteTime > 0) player.coyoteTime -= dt;
+        if (player.jumpBuffer > 0) player.jumpBuffer -= dt;
+
+        const demo = isLocked();
+        const bike = BIKES[demo ? Math.min(2, state.bikeTier + 2) : state.bikeTier];
+        const tuckMult = player.tucking ? 1.1 : 1.0;
+        const maxSpeed = (355 + state.upgrades.chain * 40) * bike.speed * tuckMult;
+        const accel = (620 + state.upgrades.chain * 58) * bike.speed * tuckMult;
+        const flipTorque = (9.5 + state.upgrades.bolts * 1.25) * bike.flip;
+        // Farmeo de aura genera MUCHÍSIMA Facha continua mientras dura la pose
+        if (!isLocked() && powerRuntime.aura.active > 0) {
+          auraTickAccum += rawDt;
+          if (auraTickAccum >= 0.42) {
+            auraTickAccum = 0;
+            const aLvl = state.powers.aura || 1;
+            const gain = Math.round((85 + aLvl * 45) * BIKES[state.bikeTier].mult * (1 + state.upgrades.pigeons * 0.4) * hatBonus());
+            state.facha += gain;
+            pulseFacha();
+            spawnPopup(player.x + (Math.random() - 0.5) * 44, player.y - 68, `+${fmt(gain)} AURA`, currentAuraTrick.color, 18);
+            addParticle(player.x + (Math.random() - 0.5) * 50, player.y - 10, (Math.random() - 0.5) * 80, -90 - Math.random() * 80, 4, '#c084fc', 0.45, -40);
+          }
+        }
+
+        const cloneCount = powerRuntime.clone.active > 0 ? Math.min(3, 1 + Math.floor(((state.powers.clone || 1) + 1) / 2)) : 0;
+        const cloneBonus = 1 + cloneCount * 0.45;
+        const fachaMult = bike.mult * (1 + state.upgrades.pigeons * 0.4) * hatBonus() * cloneBonus;
+        const flanBonus = state.upgrades.flan * 0.045;
+
+        // Piloto fantasma (idle)
+        if (!demo) {
+          const ar = autoRateFor(state.upgrades.bot);
+          if (ar > 0) {
+            state.facha += ar * dt;
+            autoAccum += dt;
+            if (autoAccum >= 1.5) {
+              autoAccum = 0;
+              spawnPopup(player.x, player.y - 60, `+${fmt(ar * 1.5)}`, '#a78bfa', 14);
+            }
+          }
+        }
+
+        // Inputs efectivos (demo autopilot cuando está el countdown)
+        const wantGas = demo ? true : input.gas;
+        const wantBrake = !demo && input.brake;
+
+        // Cadencia de pedaleo: decae si dejás de tocar rápido
+        pedalMeter = Math.max(0, pedalMeter - dt * 1.1);
+        if (pedalQueued > 0) {
+          pedalQueued = Math.max(0, pedalQueued - dt * 900);
+        }
+        const keyTilt = (input.tiltFwd ? 1 : 0) - (input.tiltBack ? 1 : 0);
+        const rawTilt = demo
+          ? (!player.grounded && player.airTime > 0.12 ? -1 : 0)
+          : (joy.active ? joy.x : keyTilt);
+        const tilt = Math.max(-1, Math.min(1, rawTilt));
+        const wantBack = tilt < -0.12;
+        const wantFwd = tilt > 0.12;
+        const hasTurbo = !demo && state.upgrades.turbo > 0;
+        const wantTurbo = hasTurbo && input.turbo && player.turboEnergy > 2;
+        player.tucking = !demo && player.grounded && tilt > 0.35 && wantGas;
+
+        // Turbo energía
+        if (wantTurbo) {
+          player.turboEnergy = Math.max(0, player.turboEnergy - dt * (34 - state.upgrades.turbo * 1.6));
+          if (turboSfxCooldown <= 0) {
+            sfx.turbo();
+            turboSfxCooldown = 0.09;
+          }
+        } else {
+          player.turboEnergy = Math.min(100, player.turboEnergy + dt * (22 + state.upgrades.turbo * 2.4));
+        }
+
+        // Combo decay
+        if (player.grounded && player.combo > 1) {
+          player.comboTimer -= dt;
+          if (player.comboTimer <= 0) player.combo = 1;
+        }
+
+        if (player.crashed > 0) {
+          player.crashed -= dt;
+          player.vx *= Math.pow(0.18, dt);
+          player.x += player.vx * dt;
+          player.vy += 900 * dt;
+          player.y += player.vy * dt;
+          const cy = terrainY(player.x) - 20;
+          if (player.y >= cy) {
+            player.y = cy;
+            if (Math.abs(player.vy) > 90) {
+              player.vy = -player.vy * 0.36;
+              spawnBurst(player.x, cy + 16, 6, ['#fb7185', '#f5b942'], 95, 240);
+            } else {
+              player.vy = 0;
+            }
+          }
+          player.angle += Math.sin(timeNow * 18) * dt * 3.5;
+          if (player.crashed <= 0) {
+            player.angle = terrainSlope(player.x);
+            player.angVel = 0;
+            player.vy = 0;
+            player.vx = Math.max(155, maxSpeed * 0.45);
+          }
+        } else {
+          // Velocidad horizontal con gravedad de pendiente + freno real
+          const slopeNow = terrainSlope(player.x);
+          if (player.grounded) {
+            player.vx += Math.sin(slopeNow) * 340 * dt;
+          }
+          if (wantTurbo) {
+            player.vx += accel * 1.6 * dt;
+          } else if (wantGas || pedalMeter > 0.02) {
+            const gasMul = wantGas ? 1 : (1 + pedalMeter);
+            player.vx += accel * gasMul * dt;
+            if (pedalQueued > 0) {
+              player.vx += Math.min(pedalQueued, 900) * dt;
+            }
+          } else if (wantBrake && player.grounded) {
+            player.vx -= accel * 1.25 * dt;
+          } else if (player.grounded) {
+            // Fricción suave al soltar gas (mantiene un envión mínimo amigable)
+            player.vx *= Math.pow(0.55, dt);
+            if (player.vx < 95 && !wantBrake) player.vx += (95 - player.vx) * dt * 2.0;
+          }
+          const cap = wantTurbo ? maxSpeed * 1.52 : maxSpeed;
+          player.vx = Math.max(-40, Math.min(cap, player.vx));
+
+          // Física de vuelo & gravedad
+          const wasGrounded = player.grounded;
+          player.x += player.vx * dt;
+          const grav = powerRuntime.moon.active > 0 ? 480 : 980;
+          player.vy += grav * dt;
+          player.y += player.vy * dt;
+
+          // Sondeo de doble rueda para inclinación más real
+          const rearY = terrainY(player.x - 18);
+          const frontY = terrainY(player.x + 18);
+          const groundCenterY = (rearY + frontY) * 0.5 - 24;
+          const groundSlope = Math.atan2(frontY - rearY, 36);
+
+          if (player.y >= groundCenterY) {
+            // ATERRIZAJE
+            if (!wasGrounded && player.airTime > 0.18) {
+              const angleErr = Math.abs(Math.atan2(Math.sin(player.angle - groundSlope), Math.cos(player.angle - groundSlope)));
+              const crashLimit = Math.min(2.15, 1.72 + flanBonus * 0.8);
+              const crashedNow = !demo && angleErr > crashLimit;
+
+              if (crashedNow) {
+                player.crashed = 0.62;
+                player.shake = 14;
+                player.vy = -150;
+                player.combo = 1;
+                player.pendingFlips = 0;
+                player.pendingBonus = 0;
+                player.pendingRings = 0;
+                player.airSpinAccum = 0;
+                spawnBurst(player.x, player.y, 24, ['#ff5470', '#ffd166', '#fff8eb'], 210);
+                shockwaves.push({ x: player.x, y: player.y + 16, r: 6, maxR: 52, color: '#ff5470', life: 0.35, maxLife: 0.35 });
+                showBanner('¡TE DISTE UN PALO!', 'Se reinició el combo', '#ff5470', 900);
+                sfx.crash();
+              } else {
+                // Limpio / Perfecto!
+                const perfect = angleErr < (0.28 + flanBonus * 0.45);
+                const clean = !perfect && angleErr < (0.64 + flanBonus * 0.55);
+                const impact = Math.min(18, Math.abs(player.vy) * 0.024);
+                player.suspVelRear = impact * 11;
+                player.suspVelFront = impact * 13;
+                player.tireSquashRear = Math.min(0.28, impact * 0.016);
+                player.tireSquashFront = Math.min(0.32, impact * 0.018);
+                player.riderBobVel += impact * 7.5;
+                spawnBurst(player.x, groundCenterY + 20, perfect ? 15 : 10, ['#fff8eb', perfect ? '#ffd166' : BIOMES[bike.biome].edge], 145, 260);
+                shockwaves.push({ x: player.x, y: groundCenterY + 22, r: 6, maxR: perfect ? 66 : clean ? 50 : 32, color: perfect ? '#ffd166' : clean ? '#38e4ae' : '#fff8eb', life: 0.3, maxLife: 0.3 });
+
+                if (!demo && (player.pendingFlips > 0 || player.pendingBonus > 0 || player.pendingRings > 0)) {
+                  const bigAirPts = player.maxAirHeight > 120 ? Math.round((player.maxAirHeight - 70) * 0.7) : 0;
+                  const landMult = perfect ? 1.65 : clean ? 1.25 : 1.0;
+                  player.combo = Math.min(35, player.combo + player.pendingFlips + (perfect && player.pendingFlips > 0 ? 1 : 0));
+                  player.comboTimer = 4.8;
+                  const raw = (player.pendingBonus + bigAirPts) * landMult * player.combo * fachaMult;
+                  const earned = Math.max(10, Math.round(raw));
+                  state.facha += earned;
+                  if (player.combo > state.bestCombo) state.bestCombo = player.combo;
+                  pulseFacha();
+
+                  if (perfect && player.pendingFlips > 0) advanceMission('perfect', 1);
+                  if (player.pendingFlips >= 2) advanceMission('double', 1);
+
+                  const isHuge = player.pendingFlips >= 2 || perfect || earned >= 450 * bike.mult;
+                  if (isHuge) {
+                    player.hitStop = player.pendingFlips >= 2 ? 0.05 : 0.032;
+                    player.shake = player.pendingFlips >= 2 ? 10 : 6;
+                    spawnFirework(player.x + 20, player.y - 90, 38);
+                    if (player.pendingFlips >= 2) spawnFirework(player.x - 50, player.y - 70, 26);
+                  } else if (state.partyMode) {
+                    spawnFirework(player.x, player.y - 80, 26);
+                  }
+                  const title = player.pendingFlips >= 3 ? `¡TRIPLE FLIP!`
+                    : player.pendingFlips === 2 ? `¡DOBLE FLIP!`
+                    : player.pendingFlips === 1 ? (perfect ? '¡CLAVADÍSIMA!' : '¡BUEN FLIP!')
+                    : (perfect ? '¡PERFECTO!' : '¡LINDO SALTO!');
+                  const tag = perfect ? ' · PERFECTO x1.65' : clean ? ' · LIMPIO x1.25' : '';
+                  showBanner(title, `+${fmt(earned)} FACHA · x${player.combo}${tag}`, perfect ? '#ffd166' : isHuge ? '#38e4ae' : '#ffd166', isHuge ? 1150 : 850);
+                  spawnPopup(player.x, player.y - 54, `+${fmt(earned)}`, perfect ? '#ffd166' : '#38e4ae', isHuge ? 26 : 21);
+                  sfx.land(isHuge);
+                  saveState();
+                } else if (demo && player.pendingFlips > 0) {
+                  spawnFirework(player.x, player.y - 85, 28);
+                }
+
+                player.pendingFlips = 0;
+                player.pendingBonus = 0;
+                player.pendingRings = 0;
+                player.airSpinAccum = 0;
+                player.maxAirHeight = 0;
+              }
+            }
+
+            player.y = groundCenterY;
+
+            // Despegue natural en punta de rampa O cresta de loma a alta velocidad!
+            const seg = ((player.x % RAMP_PERIOD) + RAMP_PERIOD) % RAMP_PERIOD;
+            const slopeAhead = terrainSlope(player.x + 28);
+            const crestLaunch = wasGrounded && player.vx > 320 && (slopeAhead - groundSlope) > 0.24;
+            if (wasGrounded && ((seg >= 595 && seg <= 628 && player.vx > 175) || crestLaunch)) {
+              const launchBase = crestLaunch ? Math.abs(Math.sin(groundSlope)) * player.vx + 220 : Math.max(395, player.vx * 0.74);
+              player.vy = -launchBase;
+              player.grounded = false;
+              player.airTime = 0;
+              player.suspVelRear = -90;
+              player.suspVelFront = -110;
+              spawnBurst(player.x, player.y + 20, 12, ['#f5b942', '#38bdf8'], 160, 220);
+              if (!demo) sfx.jump();
+            } else {
+              player.vy = 0;
+              player.grounded = true;
+              player.coyoteTime = 0.13;
+              player.airTime = 0;
+
+              // Si apretaste saltar justo antes de aterrizar, salta instantáneo!
+              if (!demo && player.jumpBuffer > 0) {
+                executeJump();
+              } else {
+                // Inclinación analógica en el piso: Wheelie proporcional (Atrás) o Tuck (Adelante)
+                if (!demo && tilt < -0.14 && player.vx > 75) {
+                  const targetW = groundSlope - Math.min(0.85, Math.abs(tilt) * 0.78);
+                  player.angle += (targetW - player.angle) * Math.min(1, dt * 12);
+                  player.wheelieTime += dt * (0.65 + Math.abs(tilt) * 0.7);
+                  if (player.wheelieTime >= 0.5) {
+                    player.wheelieTime = 0;
+                    const wp = Math.round(14 * fachaMult * player.combo);
+                    state.facha += wp;
+                    pulseFacha();
+                    advanceMission('wheelie', 1);
+                    spawnPopup(player.x - 16, player.y - 44, `Wheelie +${fmt(wp)}`, '#5ce1e6', 15);
+                    addParticle(player.x - 20, groundCenterY + 24, -player.vx * 0.32, -45 - Math.random() * 60, 3.2, '#ffd166', 0.36, 300);
+                  }
+                } else if (!demo && tilt > 0.14 && player.vx > 85) {
+                  // Tuck aerodinámico proporcional hacia adelante (+10% vel)
+                  const targetT = groundSlope + tilt * 0.22;
+                  player.angle += (targetT - player.angle) * Math.min(1, dt * 14);
+                  player.wheelieTime = 0;
+                } else {
+                  player.angle += (groundSlope - player.angle) * Math.min(1, dt * 15);
+                  player.wheelieTime = 0;
+                }
+                player.angVel = 0;
+
+                // Polvito al acelerar / frenar
+                if ((wantGas || wantTurbo || (wantBrake && player.vx > 110)) && dustCooldown <= 0) {
+                  dustCooldown = wantTurbo ? 0.03 : 0.075;
+                  addParticle(
+                    player.x - 22,
+                    groundCenterY + 24,
+                    -player.vx * 0.25 + (Math.random() - 0.5) * 40,
+                    -20 - Math.random() * 35,
+                    wantTurbo ? 5.5 : wantBrake ? 4.2 : 3.5,
+                    wantTurbo ? (Math.random() < 0.5 ? '#38e4ae' : '#ffd166') : wantBrake ? '#ff5470' : 'rgba(255,248,235,0.45)',
+                    wantTurbo ? 0.45 : 0.35,
+                    -20
+                  );
+                }
+              }
+            }
+          } else {
+            // EN EL AIRE (control independiente de inclinación + freno de giro opuesto)
+            player.grounded = false;
+            player.airTime += dt;
+            const heightAbove = Math.max(0, groundCenterY - player.y);
+            if (heightAbove > player.maxAirHeight) player.maxAirHeight = heightAbove;
+
+            // Control analógico proporcional + giro circular directo del joystick
+            const twist = joy.twistDelta;
+            joy.twistDelta = 0;
+            if (Math.abs(tilt) > 0.08) {
+              const counter = (tilt < 0 && player.angVel > 0) || (tilt > 0 && player.angVel < 0) ? 1.9 : 1.0;
+              player.angVel += tilt * flipTorque * dt * 2.45 * counter;
+            } else if (Math.abs(twist) < 0.01) {
+              if (powerRuntime.stabilize.active > 0) {
+                // Autoestabilización: te alinea suave con la pendiente del piso
+                const targetS = terrainSlope(player.x);
+                const diffS = Math.atan2(Math.sin(targetS - player.angle), Math.cos(targetS - player.angle));
+                player.angVel = diffS * 9.5;
+              } else {
+                // Amortiguación suave para clavar aterrizajes al soltar el joystick
+                player.angVel *= Math.pow(0.06, dt);
+              }
+            }
+            if (Math.abs(twist) > 0.005) {
+              player.angVel = twist * 14;
+            }
+            if (powerRuntime.aura.active > 0 && Math.abs(tilt) < 0.1) {
+              const targetA = terrainSlope(player.x);
+              const dA_aura = Math.atan2(Math.sin(targetA - player.angle), Math.cos(targetA - player.angle));
+              player.angVel = dA_aura * 6.5;
+            }
+            player.angVel = Math.max(-14.0, Math.min(14.0, player.angVel));
+            const da = player.angVel * dt + twist * 0.72;
+            player.angle += da;
+            player.airSpinAccum += da;
+
+            // Registrar flip completo
+            if (Math.abs(player.airSpinAccum) >= Math.PI * 1.65) {
+              const isBack = player.airSpinAccum < 0;
+              player.airSpinAccum -= Math.sign(player.airSpinAccum) * Math.PI * 2;
+              player.pendingFlips += 1;
+              if (!demo) {
+                state.totalFlips += 1;
+                advanceMission('flip', 1);
+                player.pendingBonus += 50 + player.pendingFlips * 36;
+                const name = FLIP_NAMES[(player.pendingFlips + state.totalFlips) % FLIP_NAMES.length];
+                showBanner(`${isBack ? '↺' : '↻'} ${name} x${player.pendingFlips}`, '¡ATERRIZALA!', '#ffd166', 650);
+                sfx.flip(player.pendingFlips);
+              }
+              spawnBurst(player.x, player.y, 12, ['#ffd166', '#38e4ae', '#5ce1e6'], 160, 120);
+            }
+          }
+        }
+
+        // Animación ruedas/pedales
+        player.wheelRot += player.vx * dt * 0.085;
+        player.pedalPhase += player.vx * dt * 0.06;
+
+        // Distancia + fuegos artificiales cada 250m
+        const distMeters = Math.max(0, Math.floor((player.x - 120) / 28));
+        if (!demo && distMeters > state.bestDist) state.bestDist = distMeters;
+        const ms = Math.floor(distMeters / 250);
+        if (!demo && ms > player.lastMilestone && ms > 0) {
+          player.lastMilestone = ms;
+          const mBonus = Math.round(120 * ms * fachaMult);
+          state.facha += mBonus;
+          pulseFacha();
+          spawnFirework(player.x + 120, player.y - 130, 40);
+          showBanner(`¡${ms * 250} METROS!`, `+${fmt(mBonus)} FACHA BONUS`, '#5ce1e6', 1300);
+          sfx.land(true);
+        }
+
+        // Bufanda trailing
+        const neckX = player.x - Math.cos(player.angle) * 4 + Math.sin(player.angle) * 28;
+        const neckY = player.y - Math.sin(player.angle) * 4 - Math.cos(player.angle) * 28;
+        scarf[0].x = neckX;
+        scarf[0].y = neckY;
+        for (let i = 1; i < scarf.length; i++) {
+          const prev = scarf[i - 1];
+          const cur = scarf[i];
+          // Viento real relativo a velocidad horizontal y vertical (sube al caer en picada!)
+          cur.x -= player.vx * dt * 0.14;
+          cur.y -= player.vy * dt * 0.08;
+          cur.y += Math.sin(timeNow * 16 + i * 0.85) * (24 + Math.min(38, Math.abs(player.vx) * 0.06)) * dt;
+          const dx = cur.x - prev.x;
+          const dy = cur.y - prev.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const segLen = 5.5;
+          cur.x = prev.x + (dx / d) * segLen;
+          cur.y = prev.y + (dy / d) * segLen;
+        }
+
+        // Afterimages en tiempo lento
+        if (timeScale < 0.7 && Math.random() < 0.45) {
+          afterImages.push({ x: player.x, y: player.y + player.suspBounce, angle: player.angle, life: 0.36 });
+          if (afterImages.length > 10) afterImages.shift();
+        }
+        for (let i = afterImages.length - 1; i >= 0; i--) {
+          afterImages[i].life -= rawDt;
+          if (afterImages[i].life <= 0) afterImages.splice(i, 1);
+        }
+
+        // Historial para clones cuánticos
+        cloneHistory.push({ x: player.x, y: player.y + player.suspBounce, angle: player.angle });
+        if (cloneHistory.length > 48) cloneHistory.shift();
+
+        // Estela brillante en el aire o con turbo
+        if (!player.grounded || wantTurbo || bike.style === 'supreme') {
+          trailPoints.push({ x: player.x, y: player.y, life: 0.28, color: wantTurbo ? '#38e4ae' : bike.accent });
+          if (trailPoints.length > 26) trailPoints.shift();
+        }
+        for (let i = trailPoints.length - 1; i >= 0; i--) {
+          trailPoints[i].life -= dt;
+          if (trailPoints[i].life <= 0) trailPoints.splice(i, 1);
+        }
+
+        // Objetos del mundo
+        ensureWorld(player.x);
+        for (const obj of worldObjects) {
+          if (obj.type === 'pigeon' && obj.flying) {
+            obj.x += obj.vx * dt;
+            obj.y += obj.vy * dt;
+            obj.vy -= 140 * dt;
+            obj.flap += dt * 24;
+            continue;
+          }
+          if (obj.type === 'mattress' && obj.squash > 0) {
+            obj.squash = Math.max(0, obj.squash - dt * 4);
+          }
+          if (obj.hit) continue;
+
+          if (powerRuntime.magnet.active > 0 && (obj.type === 'ring' || obj.type === 'chori')) {
+            const dx = player.x - obj.x;
+            const dy = player.y - obj.y;
+            const dist = Math.hypot(dx, dy);
+            const range = 260 + (state.powers.magnet || 1) * 55;
+            if (dist < range && dist > 1) {
+              obj.x += (dx / dist) * 520 * dt;
+              obj.y += (dy / dist) * 520 * dt;
+            }
+          }
+
+          if (obj.type === 'ring') {
+            if (Math.hypot(player.x - obj.x, player.y - obj.y) < 48) {
+              obj.hit = true;
+              if (!demo) {
+                const pts = Math.round(45 * fachaMult * player.combo);
+                state.facha += pts;
+                player.pendingRings += 1;
+                player.pendingBonus += 38;
+                advanceMission('ring', 1);
+                pulseFacha();
+                spawnPopup(obj.x, obj.y - 24, `Aro +${fmt(pts)}`, '#ffd166', 18);
+                sfx.ring();
+              }
+              spawnBurst(obj.x, obj.y, 14, ['#ffd166', '#fff8eb'], 180, 120);
+            }
+          } else if (obj.type === 'chori') {
+            if (Math.hypot(player.x - obj.x, player.y - obj.y) < 40) {
+              obj.hit = true;
+              player.turboEnergy = 100;
+              if (!demo) {
+                const pts = Math.round(60 * fachaMult);
+                state.facha += pts;
+                pulseFacha();
+                advanceMission('chori', 1);
+                spawnPopup(obj.x, obj.y - 28, `¡Chori! +${fmt(pts)}`, '#ff5470', 18);
+                sfx.ring();
+              }
+              spawnBurst(obj.x, obj.y, 14, ['#ff5470', '#ffd166'], 170, 140);
+            }
+          } else if (obj.type === 'boost') {
+            if (Math.abs(player.x - obj.x) < 38 && Math.abs(player.y - (obj.y - 24)) < 46) {
+              obj.hit = true;
+              player.vx = Math.max(player.vx + 240, maxSpeed * 1.45);
+              player.turboEnergy = 100;
+              player.shake = 6;
+              spawnBurst(obj.x, obj.y - 10, 18, ['#38e4ae', '#5ce1e6', '#ffd166'], 220, 100);
+              if (!demo) {
+                showBanner('¡TURBO CHAPA!', 'A FONDO', '#38e4ae', 600);
+                sfx.bounce();
+              }
+            }
+          } else if (obj.type === 'mattress') {
+            if (Math.abs(player.x - obj.x) < 42 && Math.abs(player.y - (obj.y - 24)) < 42) {
+              obj.hit = true;
+              obj.squash = 1;
+              player.vy = -Math.max(660, 560 * bike.jump);
+              player.grounded = false;
+              player.angVel = -4.2;
+              player.shake = 7;
+              spawnBurst(obj.x, obj.y - 10, 16, ['#ff8fab', '#fff8eb', '#ffd166'], 190, 180);
+              if (!demo) {
+                spawnPopup(obj.x, obj.y - 54, '¡BOOOING!', '#ff8fab', 22);
+                sfx.bounce();
+              }
+            }
+          } else if (obj.type === 'pigeon') {
+            if (Math.abs(player.x - obj.x) < 120) {
+              obj.hit = true;
+              obj.flying = true;
+              obj.vx = 180 + Math.random() * 140;
+              obj.vy = -120 - Math.random() * 90;
+              if (!demo && Math.abs(player.x - obj.x) < 70) {
+                const pts = Math.round(18 * fachaMult);
+                state.facha += pts;
+                spawnPopup(obj.x, obj.y - 48, `¡Prru! +${fmt(pts)}`, '#fff8eb', 13);
+              }
+            }
+          }
+        }
+
+        // Modo Fiesta fuegos artificiales continuos
+        if (state.partyMode && Math.random() < dt * 1.8) {
+          spawnFirework(camX + Math.random() * W, camY + H * (0.1 + Math.random() * 0.3), 26);
+        }
+
+        // Cámara dinámica + ajuste automático para celular vertical (más visión hacia adelante!)
+        const isPortrait = W < H;
+        const baseZoom = isPortrait ? Math.max(0.58, Math.min(0.84, W / 560)) : 1.0;
+        const airZoomOut = Math.max(0, player.maxAirHeight - 80) * 0.0011;
+        const spdZoomOut = Math.max(0, player.vx - 450) * 0.00022;
+        const targetZoom = Math.max(0.52, Math.min(1.04, baseZoom - airZoomOut - spdZoomOut));
+        camZoom += (targetZoom - camZoom) * Math.min(1, dt * 4.2);
+        const viewW = W / camZoom;
+        const viewH = H / camZoom;
+        const targetCamX = player.x - viewW * (isPortrait ? 0.23 : 0.28) + Math.min(110, player.vx * 0.13);
+        const targetCamY = player.y - viewH * (isPortrait ? 0.56 : 0.62);
+        camX += (targetCamX - camX) * Math.min(1, dt * 8);
+        camY += (targetCamY - camY) * Math.min(1, dt * 5.2);
+
+        // Nubes
+        for (const cl of clouds) {
+          cl.x -= cl.spd * dt;
+          if (cl.x < -300) cl.x = W + 300;
+        }
+
+        // Partículas
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += p.grav * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Shockwaves
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.life -= dt;
+          s.r = s.maxR * (1 - s.life / s.maxLife);
+          if (s.life <= 0) shockwaves.splice(i, 1);
+        }
+
+        // Popups
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pp = popups[i];
+          pp.y += pp.vy * dt;
+          pp.vy *= 0.96;
+          pp.life -= dt;
+          if (pp.life <= 0) popups.splice(i, 1);
+        }
+      }
+
+      // ============================================================
+      // RENDERING (ILUSTRADO VECTORIAL CON PARALLAX Y JUICE)
+      // ============================================================
+      function drawBackground(biome) {
+        // Cielo gradiente
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        if (state.partyMode) {
+          const hue = (timeNow * 45) % 360;
+          g.addColorStop(0, `hsl(${hue}, 55%, 14%)`);
+          g.addColorStop(0.6, `hsl(${(hue + 50) % 360}, 55%, 24%)`);
+          g.addColorStop(1, `hsl(${(hue + 95) % 360}, 60%, 34%)`);
+        } else {
+          g.addColorStop(0, biome.skyTop);
+          g.addColorStop(0.62, biome.skyMid);
+          g.addColorStop(1, biome.skyBot);
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // Estrellas
+        for (const s of stars) {
+          const sx = ((s.x * W * 1.5 - camX * 0.04) % (W + 40) + (W + 40)) % (W + 40) - 20;
+          const sy = s.y * H;
+          const a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(timeNow * 2.8 + s.p));
+          ctx.fillStyle = `rgba(255, 248, 235, ${a})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Luna atmosférica minimalista con halo volumétrico y cráteres sutiles
+        const mx = W * 0.81;
+        const my = H * 0.21;
+        const halo = ctx.createRadialGradient(mx, my, 20, mx, my, 165);
+        halo.addColorStop(0, 'rgba(226, 232, 240, 0.26)');
+        halo.addColorStop(0.45, 'rgba(148, 163, 184, 0.08)');
+        halo.addColorStop(1, 'rgba(148, 163, 184, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(mx, my, 165, 0, Math.PI * 2);
+        ctx.fill();
+
+        const mGrad = ctx.createRadialGradient(mx - 10, my - 10, 6, mx, my, 38);
+        mGrad.addColorStop(0, '#ffffff');
+        mGrad.addColorStop(0.7, biome.moon);
+        mGrad.addColorStop(1, 'rgba(148, 163, 184, 0.65)');
+        ctx.fillStyle = mGrad;
+        ctx.beginPath();
+        ctx.arc(mx, my, 36, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cráteres sutiles
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.09)';
+        ctx.beginPath(); ctx.arc(mx - 11, my - 6, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(mx + 12, my + 8, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(mx + 4, my - 14, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(mx - 6, my + 16, 4, 0, Math.PI * 2); ctx.fill();
+
+        // Neblina sutil en el horizonte
+        const hz = ctx.createLinearGradient(0, H * 0.52, 0, H * 0.85);
+        hz.addColorStop(0, 'rgba(0,0,0,0)');
+        hz.addColorStop(1, biome.fog);
+        ctx.fillStyle = hz;
+        ctx.fillRect(0, H * 0.52, W, H * 0.35);
+
+        // Nubes suaves
+        ctx.fillStyle = 'rgba(255, 248, 235, 0.08)';
+        for (const cl of clouds) {
+          const cx = ((cl.x - camX * 0.06) % (W + 400) + (W + 400)) % (W + 400) - 200;
+          const cy = cl.y * H;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, 52 * cl.s, 18 * cl.s, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx - 24 * cl.s, cy + 5 * cl.s, 30 * cl.s, 14 * cl.s, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + 26 * cl.s, cy + 6 * cl.s, 34 * cl.s, 13 * cl.s, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Montañas lejanas
+        ctx.fillStyle = biome.hillFar;
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W + 24; x += 24) {
+          const wx = x + camX * 0.15;
+          const y = H * 0.64 + Math.sin(wx * 0.0028) * 48 + Math.cos(wx * 0.006) * 20;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Siluetas de casitas / tanques de agua (barrio!)
+        ctx.fillStyle = biome.hillMid;
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W + 20; x += 20) {
+          const wx = x + camX * 0.3;
+          const y = H * 0.72 + Math.sin(wx * 0.004 + 2) * 32;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Casitas y antenas en la cresta media
+        const houseStep = 140;
+        const startH = Math.floor((camX * 0.3 - 100) / houseStep) * houseStep;
+        for (let wx = startH; wx < camX * 0.3 + W + 200; wx += houseStep) {
+          const sx = wx - camX * 0.3;
+          const hy = H * 0.72 + Math.sin(wx * 0.004 + 2) * 32;
+          const seed = Math.abs(Math.sin(wx * 0.013));
+          if (seed > 0.35) {
+            const bw = 28 + (seed * 24);
+            const bh = 18 + (seed * 26);
+            ctx.fillStyle = biome.hillMid;
+            ctx.fillRect(sx, hy - bh + 4, bw, bh + 16);
+            // Ventanita prendida
+            if (seed > 0.52) {
+              ctx.fillStyle = 'rgba(255, 209, 102, 0.58)';
+              ctx.fillRect(sx + 6, hy - bh + 11, 5, 6);
+              if (bw > 38) ctx.fillRect(sx + bw - 13, hy - bh + 11, 5, 6);
+            }
+          }
+        }
+      }
+
+      function drawTerrain(biome, viewW, viewH) {
+        const startX = Math.floor((camX - 100) / 14) * 14;
+        const endX = camX + viewW + 120;
+        const bottomY = camY + viewH + 300;
+
+        // 0. Farolas minimalistas y postes de distancia detrás de la pista
+        const lampStep = 520;
+        const lStart = Math.floor(startX / lampStep) * lampStep;
+        for (let lx = lStart; lx <= endX; lx += lampStep) {
+          if (isOnRamp(lx)) continue;
+          const ly = terrainY(lx);
+          // Cono de luz suave hacia abajo
+          const lg = ctx.createRadialGradient(lx + 10, ly - 88, 2, lx + 10, ly - 10, 96);
+          lg.addColorStop(0, 'rgba(245, 185, 66, 0.24)');
+          lg.addColorStop(1, 'rgba(245, 185, 66, 0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.moveTo(lx + 10, ly - 92);
+          ctx.lineTo(lx - 48, ly + 8);
+          ctx.lineTo(lx + 68, ly + 8);
+          ctx.closePath();
+          ctx.fill();
+          // Poste fino metálico
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(lx, ly + 2);
+          ctx.lineTo(lx, ly - 92);
+          ctx.lineTo(lx + 12, ly - 92);
+          ctx.stroke();
+          // Foco cálido
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.arc(lx + 12, ly - 90, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Postes cada 250 m con número sutil
+        const mpStep = 250 * 28;
+        const mpStart = Math.max(mpStep, Math.floor(startX / mpStep) * mpStep);
+        for (let mx = mpStart; mx <= endX; mx += mpStep) {
+          const my = terrainY(mx);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - 46); ctx.stroke();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(mx - 22, my - 64, 44, 18, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = '700 10px "Inter", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${Math.round(mx / 28)}m`, mx, my - 55);
+        }
+
+        // 1. Cuerpo principal con gradiente vertical profundo
+        const bodyGrad = ctx.createLinearGradient(0, camY + viewH * 0.4, 0, bottomY - 120);
+        bodyGrad.addColorStop(0, biome.dirtTop);
+        bodyGrad.addColorStop(0.28, biome.dirtBody);
+        bodyGrad.addColorStop(1, '#04060b');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.moveTo(startX, bottomY);
+        for (let x = startX; x <= endX; x += 12) {
+          ctx.lineTo(x, terrainY(x));
+        }
+        ctx.lineTo(endX, bottomY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 2. Bandas topográficas escalonadas dentro de la colina
+        const strata = [
+          { off: 26, alpha: 0.14, width: 1.4 },
+          { off: 62, alpha: 0.08, width: 1.2 },
+          { off: 112, alpha: 0.05, width: 1.1 }
+        ];
+        for (const st of strata) {
+          ctx.lineWidth = st.width;
+          ctx.strokeStyle = `rgba(226, 232, 240, ${st.alpha})`;
+          ctx.beginPath();
+          for (let x = startX; x <= endX; x += 16) {
+            const y = terrainY(x) + st.off + Math.sin(x * 0.014 + st.off) * 4;
+            if (x === startX) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        // 3. Guiones de velocidad sutiles en la capa superficial de la pista
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.075)';
+        ctx.lineWidth = 2;
+        const dashStep = 64;
+        const dStart = Math.floor(startX / dashStep) * dashStep;
+        for (let x = dStart; x <= endX; x += dashStep) {
+          const y = terrainY(x) + 12;
+          const sl = terrainSlope(x);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(sl);
+          ctx.beginPath();
+          ctx.moveTo(-10, 0);
+          ctx.lineTo(12, 0);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 4. Estría fina de vegetación / textura minimalista en el borde
+        const tuftStep = 92;
+        const tStart = Math.floor(startX / tuftStep) * tuftStep;
+        ctx.strokeStyle = biome.edge;
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = 1.5;
+        for (let x = tStart; x <= endX; x += tuftStep) {
+          if (isOnRamp(x)) continue;
+          const y = terrainY(x);
+          const sway = Math.sin(timeNow * 2.8 + x * 0.05) * 3;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x - 3 + sway, y - 8, x - 5 + sway, y - 13);
+          ctx.moveTo(x + 4, y);
+          ctx.quadraticCurveTo(x + 6 + sway, y - 6, x + 8 + sway, y - 10);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // 5. Estructuras / puntales metálicos debajo de cada rampa + borde luminoso
+        const rStart = Math.floor(startX / RAMP_PERIOD) * RAMP_PERIOD;
+        for (let rx = rStart; rx <= endX; rx += RAMP_PERIOD) {
+          const x1 = rx + 420;
+          const x2 = rx + 620;
+
+          // Base estructural bajo la rampa (se ve como una rampa real construida!)
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.beginPath();
+          ctx.moveTo(x1, baseTerrainY(x1));
+          for (let x = x1; x <= x2; x += 12) ctx.lineTo(x, terrainY(x));
+          ctx.lineTo(x2, baseTerrainY(x2));
+          ctx.closePath();
+          ctx.fill();
+
+          // Puntales diagonales internos (truss)
+          ctx.strokeStyle = 'rgba(245, 185, 66, 0.24)';
+          ctx.lineWidth = 1.6;
+          for (let x = x1 + 26; x <= x2 - 8; x += 34) {
+            const topY = terrainY(x);
+            const botY = baseTerrainY(x);
+            ctx.beginPath();
+            ctx.moveTo(x, topY);
+            ctx.lineTo(x, botY);
+            ctx.lineTo(x - 26, terrainY(x - 26));
+            ctx.stroke();
+          }
+
+          // Marcadores luminosos de aproximación antes de la rampa
+          for (let k = 0; k < 3; k++) {
+            const ax = rx + 318 + k * 34;
+            const ay = terrainY(ax) - 4;
+            const pulse = 0.45 + 0.5 * Math.sin(timeNow * 7 - k * 1.1);
+            ctx.save();
+            ctx.translate(ax, ay);
+            ctx.rotate(terrainSlope(ax));
+            ctx.strokeStyle = `rgba(245, 185, 66, ${pulse})`;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(-6, -4);
+            ctx.lineTo(2, 0);
+            ctx.lineTo(-6, 4);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Cubierta dorada de despegue
+          ctx.strokeStyle = 'rgba(245, 185, 66, 0.28)';
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          for (let x = x1; x <= x2; x += 12) {
+            const y = terrainY(x);
+            if (x === x1) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = '#f5b942';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          for (let x = x1; x <= x2; x += 12) {
+            const y = terrainY(x);
+            if (x === x1) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        // 6. Resplandor fino en el borde superior general de la pista
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = biome.fog;
+        ctx.beginPath();
+        for (let x = startX; x <= endX; x += 12) {
+          const y = terrainY(x);
+          if (x === startX) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = biome.edge;
+        ctx.beginPath();
+        for (let x = startX; x <= endX; x += 12) {
+          const y = terrainY(x);
+          if (x === startX) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      function drawWorldObjects() {
+        for (const obj of worldObjects) {
+          if (obj.type === 'ring' && !obj.hit) {
+            const pulse = 1 + Math.sin(timeNow * 5 + obj.phase) * 0.08;
+            ctx.save();
+            ctx.translate(obj.x, obj.y);
+            ctx.scale(pulse, pulse);
+            ctx.strokeStyle = 'rgba(255, 209, 102, 0.32)';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 15, 25, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 15, 25, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = '#fff8eb';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 15, 25, 0, -Math.PI * 0.7, -Math.PI * 0.1);
+            ctx.stroke();
+            ctx.restore();
+          } else if (obj.type === 'boost') {
+            const sl = terrainSlope(obj.x);
+            ctx.save();
+            ctx.translate(obj.x, obj.y - 2);
+            ctx.rotate(sl);
+            ctx.fillStyle = '#120e1c';
+            ctx.fillRect(-34, -8, 68, 10);
+            for (let i = -2; i <= 2; i++) {
+              const lit = Math.floor(timeNow * 10 + i) % 2 === 0;
+              ctx.fillStyle = lit ? '#38e4ae' : '#5ce1e6';
+              ctx.beginPath();
+              ctx.moveTo(i * 12 - 5, -7);
+              ctx.lineTo(i * 12 + 2, -7);
+              ctx.lineTo(i * 12 + 7, -3);
+              ctx.lineTo(i * 12 + 2, 1);
+              ctx.lineTo(i * 12 - 5, 1);
+              ctx.lineTo(i * 12, -3);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          } else if (obj.type === 'mattress') {
+            const sl = terrainSlope(obj.x);
+            const sy = 1 - obj.squash * 0.45;
+            ctx.save();
+            ctx.translate(obj.x, obj.y);
+            ctx.rotate(sl);
+            ctx.scale(1, sy);
+            // Colchón dibujado con resortes
+            ctx.fillStyle = '#ff8fab';
+            ctx.strokeStyle = '#120e1c';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-34, -18, 68, 18, 7);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#fff8eb';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-22, -12);
+            ctx.lineTo(22, -12);
+            ctx.stroke();
+            ctx.restore();
+          } else if (obj.type === 'chori' && !obj.hit) {
+            const bob = Math.sin(timeNow * 4.5 + obj.phase) * 6;
+            ctx.save();
+            ctx.translate(obj.x, obj.y + bob);
+            ctx.rotate(-0.2);
+            // Pan
+            ctx.fillStyle = '#f4a261';
+            ctx.strokeStyle = '#120e1c';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(-18, -9, 36, 18, 9);
+            ctx.fill();
+            ctx.stroke();
+            // Chori
+            ctx.fillStyle = '#b8402e';
+            ctx.beginPath();
+            ctx.roundRect(-14, -5, 28, 10, 5);
+            ctx.fill();
+            // Chimichurri streak
+            ctx.strokeStyle = '#38e4ae';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-10, 0);
+            ctx.quadraticCurveTo(0, -4, 10, 0);
+            ctx.stroke();
+            ctx.restore();
+          } else if (obj.type === 'pigeon') {
+            ctx.save();
+            ctx.translate(obj.x, obj.y - (obj.flying ? 6 : 2));
+            const wing = obj.flying ? Math.sin(obj.flap) * 10 : 0;
+            // Cuerpo
+            ctx.fillStyle = '#c5c9d6';
+            ctx.strokeStyle = '#120e1c';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, -7, 9, 6.5, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Cabeza
+            ctx.fillStyle = '#8b95b0';
+            ctx.beginPath();
+            ctx.arc(7, -12, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Pico
+            ctx.fillStyle = '#ffd166';
+            ctx.beginPath();
+            ctx.moveTo(11, -12);
+            ctx.lineTo(15, -11);
+            ctx.lineTo(11, -9);
+            ctx.closePath();
+            ctx.fill();
+            // Ala
+            if (obj.flying) {
+              ctx.fillStyle = '#eef0f6';
+              ctx.beginPath();
+              ctx.moveTo(-2, -9);
+              ctx.lineTo(-12, -16 - wing);
+              ctx.lineTo(4, -14);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+      }
+
+      function drawWheel(x, y, r, bike, squash = 0) {
+        ctx.save();
+        ctx.translate(x, y + squash * r * 0.65);
+        ctx.scale(1 + squash * 0.55, 1 - squash * 0.45);
+        ctx.rotate(player.wheelRot);
+
+        if (bike.style === 'ufo') {
+          const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.4);
+          glow.addColorStop(0, 'rgba(45, 212, 191, 0.7)');
+          glow.addColorStop(1, 'rgba(45, 212, 191, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(0, 0, r * 1.4, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#5eead4';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 1.22, r * 0.44, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f5b942';
+          ctx.beginPath(); ctx.ellipse(0, 0, r * 0.4, r * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+        } else {
+          // Neumático oscuro realista
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 5.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Aro metálico / deep-dish rim
+          ctx.strokeStyle = bike.rim;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r - 2.6, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Sombra interna del aro
+          ctx.fillStyle = 'rgba(7, 10, 18, 0.35)';
+          ctx.beginPath();
+          ctx.arc(0, 0, r - 3.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rayos finos cruzados
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.38)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * -(r - 3.6), Math.sin(a) * -(r - 3.6));
+            ctx.lineTo(Math.cos(a) * (r - 3.6), Math.sin(a) * (r - 3.6));
+            ctx.stroke();
+          }
+
+          // Disco de freno sutil
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Maza / eje anodizado
+          ctx.fillStyle = bike.accent;
+          ctx.beginPath();
+          ctx.arc(0, 0, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawBikeAndRider(bike) {
+        // Sombra proyectada en el piso para medir altura exacta al aterrizar
+        const shY = terrainY(player.x);
+        const hAbove = Math.max(0, shY - player.y);
+        const shScale = Math.max(0.32, 1 - hAbove * 0.0024);
+        ctx.save();
+        ctx.translate(player.x, shY + 2);
+        ctx.rotate(terrainSlope(player.x));
+        ctx.fillStyle = `rgba(10, 6, 20, ${0.46 * shScale})`;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 34 * shScale, 7 * shScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Afterimages de Tiempo Lento
+        for (const img of afterImages) {
+          ctx.save();
+          ctx.translate(img.x, img.y);
+          ctx.rotate(img.angle);
+          ctx.globalAlpha = Math.max(0, img.life / 0.36) * 0.35;
+          ctx.strokeStyle = '#5ce1e6';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(-21, 10, 14, 0, Math.PI * 2);
+          ctx.arc(22, 10, 14, 0, Math.PI * 2);
+          ctx.moveTo(-21, 10); ctx.lineTo(-4, -8); ctx.lineTo(14, -8); ctx.lineTo(22, 10);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+
+        // Bici-Clones Cuánticos (cuando el poder Clonación está activo)
+        if (powerRuntime.clone.active > 0) {
+          const cnt = Math.min(3, 1 + Math.floor(((state.powers.clone || 1) + 1) / 2));
+          for (let c = 1; c <= cnt; c++) {
+            const idx = Math.max(0, cloneHistory.length - 1 - c * 11);
+            const ch = cloneHistory[idx];
+            if (!ch) continue;
+            ctx.save();
+            ctx.translate(ch.x, ch.y - c * 4);
+            ctx.rotate(ch.angle);
+            ctx.globalAlpha = 0.42;
+            ctx.strokeStyle = c % 2 === 1 ? '#a78bfa' : '#38e4ae';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(-21, 10, 14, 0, Math.PI * 2);
+            ctx.arc(22, 10, 14, 0, Math.PI * 2);
+            ctx.moveTo(-21, 10); ctx.lineTo(-5, -8); ctx.lineTo(15, -8); ctx.lineTo(22, 10);
+            ctx.moveTo(-5, -8); ctx.lineTo(-2, -30);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Estela brillante atrás
+        for (let i = 1; i < trailPoints.length; i++) {
+          const p0 = trailPoints[i - 1];
+          const p1 = trailPoints[i];
+          const a = Math.max(0, p1.life / 0.28) * 0.65;
+          ctx.strokeStyle = p1.color;
+          ctx.globalAlpha = a;
+          ctx.lineWidth = 6 * (i / trailPoints.length);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Bufanda trailing en coordenadas del mundo
+        ctx.strokeStyle = '#120e1c';
+        ctx.lineWidth = 9;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        scarf.forEach((n, i) => (i === 0 ? ctx.moveTo(n.x, n.y) : ctx.lineTo(n.x, n.y)));
+        ctx.stroke();
+
+        ctx.strokeStyle = bike.scarf;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        scarf.forEach((n, i) => (i === 0 ? ctx.moveTo(n.x, n.y) : ctx.lineTo(n.x, n.y)));
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(player.x, player.y + player.suspBounce);
+        ctx.rotate(player.angle);
+
+        // Luz delantera (haz cálido sobre la pista)
+        if (!isLocked()) {
+          const beamLen = 140 * bike.light;
+          const bg = ctx.createLinearGradient(18, -14, 18 + beamLen, -2);
+          bg.addColorStop(0, 'rgba(255, 244, 196, 0.36)');
+          bg.addColorStop(1, 'rgba(255, 244, 196, 0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.moveTo(18, -16);
+          ctx.lineTo(18 + beamLen, -44);
+          ctx.lineTo(18 + beamLen, 28);
+          ctx.lineTo(18, -10);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Llama de escape si cohete, suprema o turbo
+        const flaring = bike.style === 'rocket' || bike.style === 'supreme' || (input.turbo && state.upgrades.turbo > 0 && player.turboEnergy > 2);
+        if (flaring) {
+          const fl = 18 + Math.random() * 20;
+          ctx.fillStyle = '#ff5470';
+          ctx.beginPath();
+          ctx.moveTo(-26, 4);
+          ctx.lineTo(-26 - fl, -4);
+          ctx.lineTo(-26, -12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ffd166';
+          ctx.beginPath();
+          ctx.moveTo(-26, 1);
+          ctx.lineTo(-26 - fl * 0.65, -4);
+          ctx.lineTo(-26, -9);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Aura suprema
+        if (bike.style === 'supreme') {
+          ctx.fillStyle = 'rgba(255, 209, 102, 0.16)';
+          ctx.beginPath();
+          ctx.ellipse(0, -10, 52, 34, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Giroscopio visual de Autoestabilización
+        if (powerRuntime.stabilize.active > 0) {
+          ctx.save();
+          ctx.translate(0, -6);
+          ctx.rotate(timeNow * 4);
+          ctx.strokeStyle = 'rgba(92, 225, 230, 0.72)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([10, 8]);
+          ctx.beginPath();
+          ctx.arc(0, 0, 48, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // Rayos violetas de FARMEO DE AURA
+        if (powerRuntime.aura.active > 0) {
+          const pulseA = 0.24 + Math.sin(timeNow * 16) * 0.08;
+          const ag = ctx.createRadialGradient(0, -24, 8, 0, -24, 72);
+          ag.addColorStop(0, `rgba(216, 180, 254, ${pulseA + 0.18})`);
+          ag.addColorStop(0.55, `rgba(168, 85, 247, ${pulseA})`);
+          ag.addColorStop(1, 'rgba(168, 85, 247, 0)');
+          ctx.fillStyle = ag;
+          ctx.beginPath();
+          ctx.arc(0, -24, 72, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rayitos eléctricos aleatorios alrededor del personaje
+          ctx.strokeStyle = '#f0abfc';
+          ctx.lineWidth = 2.5;
+          for (let b = 0; b < 3; b++) {
+            const ba = Math.random() * Math.PI * 2;
+            const r1 = 28 + Math.random() * 14;
+            const r2 = r1 + 18 + Math.random() * 14;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ba) * r1, -20 + Math.sin(ba) * r1);
+            ctx.lineTo(Math.cos(ba + 0.22) * ((r1 + r2) * 0.5), -20 + Math.sin(ba - 0.18) * ((r1 + r2) * 0.5));
+            ctx.lineTo(Math.cos(ba) * r2, -20 + Math.sin(ba) * r2);
+            ctx.stroke();
+          }
+        }
+
+        // Ruedas con recorrido real independiente de suspensión y squash al caer
+        const rBack = bike.style === 'trike' ? 10 : 15;
+        const rFront = bike.style === 'trike' ? 18 : 15;
+        drawWheel(-21, 10 - player.suspRear * 0.45, rBack, bike, player.tireSquashRear);
+        drawWheel(22, 10 - player.suspFront * 0.45, rFront, bike, player.tireSquashFront);
+
+        // Si está haciendo TAILWHIP en Farmeo de Aura, el cuadro gira debajo!
+        const isTailwhip = powerRuntime.aura.active > 0 && currentAuraTrick.id === 'tailwhip';
+        ctx.save();
+        if (isTailwhip) {
+          ctx.translate(12, -8);
+          ctx.scale(Math.cos(timeNow * 14), 1);
+          ctx.translate(-12, 8);
+        }
+
+        // Cuadro tubular estilizado con horquilla, asiento y plato
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Horquilla delantera + suspensión
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(14, -10);
+        ctx.lineTo(22, 10);
+        ctx.stroke();
+
+        // Triángulo trasero y cuadro principal
+        const frameLines = () => {
+          ctx.beginPath();
+          ctx.moveTo(-21, 10);
+          ctx.lineTo(-7, -7);
+          ctx.lineTo(14, -9);
+          ctx.moveTo(-7, -7);
+          ctx.lineTo(-1, 10);
+          ctx.lineTo(-21, 10);
+          ctx.moveTo(-1, 10);
+          ctx.lineTo(14, -9);
+        };
+        ctx.strokeStyle = 'rgba(7, 9, 15, 0.75)';
+        ctx.lineWidth = 6.2;
+        frameLines();
+        ctx.stroke();
+
+        ctx.strokeStyle = bike.frame;
+        ctx.lineWidth = 3.6;
+        frameLines();
+        ctx.stroke();
+
+        // Brillo metálico superior
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-6, -8);
+        ctx.lineTo(13, -10);
+        ctx.stroke();
+
+        // Tija y asiento esculpido
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(-7, -7);
+        ctx.lineTo(-10, -16);
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(-16, -18.5, 13, 3.8, 2);
+        ctx.fill();
+
+        // Potencia y manubrio con grips
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(14, -9);
+        ctx.lineTo(12, -20);
+        ctx.lineTo(18, -21);
+        ctx.stroke();
+
+        // Plato / chainring
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(-1, 10, 5.2, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // Extras de cada evolución
+        if (bike.style === 'cruiser') {
+          ctx.fillStyle = '#e0b87a';
+          ctx.strokeStyle = '#120e1c';
+          ctx.lineWidth = 2;
+          ctx.fillRect(16, -24, 12, 11);
+          ctx.strokeRect(16, -24, 12, 11);
+        } else if (bike.style === 'motor') {
+          ctx.fillStyle = '#8b95b0';
+          ctx.strokeStyle = '#120e1c';
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(-13, -3, 16, 12);
+          ctx.strokeRect(-13, -3, 16, 12);
+        } else if (bike.style === 'rocket') {
+          ctx.fillStyle = bike.accent;
+          ctx.strokeStyle = '#120e1c';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(-29, -12, 18, 12, 4);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Pedal girando
+        const px = Math.cos(player.pedalPhase) * 6;
+        const py = 10 + Math.sin(player.pedalPhase) * 6;
+        ctx.strokeStyle = '#fff8eb';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 10);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        // Piloto estilizado articulado (silueta indie con casco aero, visor, campera y zapatillas!)
+        const drawHelmet = (hx, hy, r = 8.2, accentCol = bike.accent) => {
+          // Base casco
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.arc(hx, hy, r, 0, Math.PI * 2);
+          ctx.fill();
+          // Visera trasera aero
+          ctx.beginPath();
+          ctx.moveTo(hx - r * 0.4, hy - r * 0.75);
+          ctx.lineTo(hx - r * 1.45, hy - r * 0.35);
+          ctx.lineTo(hx - r * 0.5, hy + r * 0.35);
+          ctx.closePath();
+          ctx.fill();
+          // Visor reflectante
+          ctx.fillStyle = accentCol;
+          ctx.beginPath();
+          ctx.moveTo(hx + r * 0.1, hy - r * 0.32);
+          ctx.lineTo(hx + r * 1.02, hy - r * 0.12);
+          ctx.lineTo(hx + r * 0.92, hy + r * 0.36);
+          ctx.lineTo(hx + r * 0.08, hy + r * 0.25);
+          ctx.closePath();
+          ctx.fill();
+          // Rim light superior
+          ctx.strokeStyle = 'rgba(241, 245, 249, 0.55)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(hx, hy, r - 0.8, -Math.PI * 0.85, -Math.PI * 0.2);
+          ctx.stroke();
+        };
+
+        const visTilt = joy.active ? joy.x : ((input.tiltFwd ? 1 : 0) - (input.tiltBack ? 1 : 0));
+        const lean = visTilt * 0.34 + (input.gas && Math.abs(visTilt) < 0.1 ? 0.14 : 0);
+        const auraPose = powerRuntime.aura.active > 0 ? currentAuraTrick.id : null;
+
+        ctx.save();
+        if (auraPose === 'piccolo') {
+          // POSE PICCOLO ESTILIZADA: silueta erguida, brazos cruzados, CAPA BLANCA esculpida con pliegues
+          ctx.translate(-3, -24);
+          const wave = Math.sin(timeNow * 9) * 10;
+          const cg = ctx.createLinearGradient(-64, -20, 4, 24);
+          cg.addColorStop(0, '#cbd5e1');
+          cg.addColorStop(0.55, '#f8fafc');
+          cg.addColorStop(1, '#e9d5ff');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.moveTo(-2, -16);
+          ctx.bezierCurveTo(-24, -28 + wave, -52, -20 + wave * 1.2, -74, -8 + wave * 1.1);
+          ctx.quadraticCurveTo(-56, 6 + wave * 0.4, -64, 24 - wave * 0.5);
+          ctx.quadraticCurveTo(-30, 12, -2, 6);
+          ctx.closePath();
+          ctx.fill();
+          // Hombreras blancas icónicas
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.ellipse(0, -18, 12, 5.5, 0, Math.PI, 0);
+          ctx.fill();
+          // Piernas
+          ctx.fillStyle = '#1e1b4b';
+          ctx.fillRect(-5.5, -1, 4.8, 18);
+          ctx.fillRect(1, -1, 4.8, 18);
+          // Botas
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(-6, 15, 7, 3.5);
+          ctx.fillRect(1, 15, 7, 3.5);
+          // Torso / campera oscura
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.roundRect(-7, -21, 14, 21, 4);
+          ctx.fill();
+          // Brazos cruzados
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.roundRect(-10, -14, 20, 6, 3);
+          ctx.fill();
+          drawHelmet(0, -31, 8.2, '#c084fc');
+        } else if (auraPose === 'superman') {
+          // SUPERMAN BMX estilizado
+          ctx.translate(-8, -22);
+          const wave = Math.sin(timeNow * 14) * 7;
+          const cg = ctx.createLinearGradient(-48, -10, 6, 4);
+          cg.addColorStop(0, '#7c3aed');
+          cg.addColorStop(1, '#c084fc');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.moveTo(4, -4);
+          ctx.quadraticCurveTo(-22, -16 + wave, -48, -10 + wave * 1.1);
+          ctx.lineTo(-42, 4 + wave * 0.4);
+          ctx.closePath();
+          ctx.fill();
+          // Piernas y torso horizontales
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(-42, 2); ctx.lineTo(4, -4); ctx.stroke();
+          ctx.strokeStyle = '#2dd4bf';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-36, 1); ctx.lineTo(-10, -2); ctx.stroke();
+          // Zapatillas atrás
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(-47, -1, 7, 4);
+          // Brazo extendido al manubrio
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(4, -4); ctx.lineTo(25, 1); ctx.stroke();
+          drawHelmet(10, -11, 7.8, '#2dd4bf');
+        } else if (auraPose === 'cancan') {
+          // NO FOOTED CAN CAN estilizado
+          ctx.translate(-6, -15);
+          const kick = Math.sin(timeNow * 12) * 7;
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 6.5;
+          ctx.beginPath();
+          ctx.moveTo(0, 0); ctx.lineTo(-16, -2 + kick * 0.5); ctx.lineTo(-30, -8 + kick);
+          ctx.moveTo(0, 0); ctx.lineTo(-14, 7 - kick * 0.4); ctx.lineTo(-28, 12 - kick);
+          ctx.stroke();
+          ctx.fillStyle = '#f5b942';
+          ctx.beginPath(); ctx.arc(-31, -8 + kick, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-29, 12 - kick, 3.2, 0, Math.PI * 2); ctx.fill();
+          // Torso
+          ctx.fillStyle = '#0f172a';
+          ctx.save(); ctx.rotate(0.28);
+          ctx.beginPath(); ctx.roundRect(-6, -18, 12, 19, 4); ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(3, -13); ctx.lineTo(21, -6); ctx.stroke();
+          drawHelmet(7, -27, 8, '#f5b942');
+        } else if (auraPose === 'mewing') {
+          // MEWING DE RUTA: flotando con aura violeta y postura zen
+          const floatY = -23 + Math.sin(timeNow * 6) * 4.5;
+          ctx.translate(-3, floatY);
+          // Piernas cruzadas
+          ctx.strokeStyle = '#1e1b4b';
+          ctx.lineWidth = 6.5;
+          ctx.beginPath();
+          ctx.moveTo(-7, 5); ctx.lineTo(9, 11);
+          ctx.moveTo(7, 5); ctx.lineTo(-9, 13);
+          ctx.stroke();
+          // Torso
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.roundRect(-6.5, -18, 13, 21, 4); ctx.fill();
+          ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 1.6; ctx.stroke();
+          // Mano en el mentón/visor
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 3.8;
+          ctx.beginPath(); ctx.moveTo(4, -12); ctx.lineTo(12, -21); ctx.lineTo(7, -26); ctx.stroke();
+          drawHelmet(0, -30, 8.2, '#c084fc');
+        } else {
+          // POSTURA NORMAL ARTICULADA: peso dinámico, pedal opuesto real e inercia vertical
+          const targetShift = visTilt < -0.15 ? -5 : (input.gas ? 4 : 0);
+          player.riderHipShift += (targetShift - player.riderHipShift) * 0.14;
+          const standing = input.gas && player.grounded && !input.tiltBack;
+          const hipY = -12 + player.riderBob * 0.5 + (standing ? -4.5 : 0);
+          ctx.translate(-6 + player.riderHipShift, hipY);
+          ctx.rotate(lean + (standing ? 0.12 : 0));
+
+          const footX = px + 5 - player.riderHipShift * 0.4;
+          const footY = py + 12 - (hipY + 12) * 0.4;
+          const oppPx = -Math.cos(player.pedalPhase) * 6;
+          const oppPy = 10 - Math.sin(player.pedalPhase) * 6;
+          const oppFootX = oppPx + 5 - player.riderHipShift * 0.4;
+          const oppFootY = oppPy + 12 - (hipY + 12) * 0.4;
+          const kneeX = footX * 0.48 + 7;
+          const kneeY = footY * 0.46 - 4;
+          const oppKneeX = oppFootX * 0.48 + 6;
+          const oppKneeY = oppFootY * 0.46 - 3;
+
+          // Pierna trasera siguiendo el pedal opuesto (180° desfasada!)
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 5.8;
+          ctx.beginPath();
+          ctx.moveTo(-1, 1);
+          ctx.lineTo(oppKneeX, oppKneeY);
+          ctx.lineTo(oppFootX, oppFootY);
+          ctx.stroke();
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.roundRect(oppFootX - 3, oppFootY - 2, 7.5, 3.8, 2);
+          ctx.fill();
+
+          // Pierna delantera
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(kneeX, kneeY);
+          ctx.lineTo(footX, footY);
+          ctx.stroke();
+          // Zapatilla
+          ctx.fillStyle = '#f1f5f9';
+          ctx.beginPath();
+          ctx.roundRect(footX - 3, footY - 2.2, 8.5, 4.2, 2);
+          ctx.fill();
+
+          // Torso / campera urbana con franja luminosa
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.moveTo(-5, 2);
+          ctx.lineTo(-1, -18);
+          ctx.lineTo(8, -17);
+          ctx.lineTo(4, 2);
+          ctx.closePath();
+          ctx.fill();
+          // Franja reflectante sutil de la campera
+          ctx.strokeStyle = bike.accent;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-1, -15);
+          ctx.lineTo(5, -15);
+          ctx.stroke();
+
+          // Brazo flexionado al manubrio
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 4.8;
+          ctx.beginPath();
+          ctx.moveTo(4, -15);
+          ctx.lineTo(13, -12);
+          ctx.lineTo(22, -9);
+          ctx.stroke();
+          // Guante
+          ctx.fillStyle = bike.accent;
+          ctx.beginPath();
+          ctx.arc(22, -9, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Casco aero moderno
+          drawHelmet(5, -26, 8, bike.accent);
+        }
+
+        // Sombreros / flow dibujados a mano
+        const h = state.equippedHat;
+        if (h === 'party') {
+          ctx.fillStyle = '#ff5470';
+          ctx.strokeStyle = '#120e1c';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-4, -36);
+          ctx.lineTo(4, -52);
+          ctx.lineTo(12, -36);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffd166';
+          ctx.beginPath();
+          ctx.arc(4, -53, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (h === 'cap') {
+          ctx.fillStyle = '#ff5470';
+          ctx.strokeStyle = '#120e1c';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(4, -31, 9.5, Math.PI, 0);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillRect(-10, -33, 12, 4);
+        } else if (h === 'shades') {
+          ctx.fillStyle = '#120e1c';
+          ctx.fillRect(2, -33, 11, 5);
+          ctx.fillStyle = '#38e4ae';
+          ctx.fillRect(4, -32, 3, 2);
+          ctx.fillRect(9, -32, 3, 2);
+          ctx.fillStyle = '#ff5470';
+          ctx.fillRect(-5, -36, 18, 3);
+        } else if (h === 'wizard') {
+          ctx.fillStyle = '#7c3aed';
+          ctx.strokeStyle = '#120e1c';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-7, -36);
+          ctx.lineTo(2, -58);
+          ctx.lineTo(14, -36);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillRect(-9, -38, 25, 4);
+        } else if (h === 'crown') {
+          ctx.fillStyle = '#ffd166';
+          ctx.strokeStyle = '#120e1c';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-5, -40);
+          ctx.lineTo(-5, -52);
+          ctx.lineTo(0, -46);
+          ctx.lineTo(4, -54);
+          ctx.lineTo(8, -46);
+          ctx.lineTo(13, -52);
+          ctx.lineTo(13, -40);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+        ctx.restore();
+
+        // Arco visual de alineación de aterrizaje (claro y grande para manejar fácil)
+        if (!player.grounded && !isLocked() && player.airTime > 0.2) {
+          const sl = terrainSlope(player.x);
+          const diff = Math.atan2(Math.sin(player.angle - sl), Math.cos(player.angle - sl));
+          const err = Math.abs(diff);
+          const col = err < (0.28 + state.upgrades.flan * 0.02) ? '#ffd166' : err < 0.65 ? '#38e4ae' : '#ff5470';
+          ctx.save();
+          ctx.translate(player.x, player.y + 42);
+          ctx.rotate(sl);
+          ctx.strokeStyle = 'rgba(18, 14, 28, 0.7)';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-26, 0);
+          ctx.lineTo(26, 0);
+          ctx.stroke();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-26, 0);
+          ctx.lineTo(26, 0);
+          ctx.stroke();
+          // Flechita indicando tu ángulo actual respecto al piso
+          ctx.rotate(diff);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(0, -10);
+          ctx.lineTo(-5, -2);
+          ctx.lineTo(5, -2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawEffects() {
+        // Shockwaves
+        for (const s of shockwaves) {
+          ctx.globalAlpha = Math.max(0, s.life / s.maxLife) * 0.8;
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Partículas
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Popups
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const pp of popups) {
+          const a = Math.max(0, pp.life / pp.maxLife);
+          ctx.globalAlpha = a;
+          ctx.font = `700 ${pp.size}px "Inter", system-ui, sans-serif`;
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = 'rgba(7, 9, 15, 0.85)';
+          ctx.strokeText(pp.text, pp.x, pp.y);
+          ctx.fillStyle = pp.color;
+          ctx.fillText(pp.text, pp.x, pp.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawSpeedLines() {
+        if (player.vx < 520) return;
+        const alpha = Math.min(0.28, (player.vx - 520) / 800);
+        ctx.strokeStyle = `rgba(255, 248, 235, ${alpha})`;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 8; i++) {
+          const y = ((i * 97 + timeNow * 900) % H);
+          const x = W - ((timeNow * 1800 + i * 240) % (W + 200));
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + 90, y);
+          ctx.stroke();
+        }
+      }
+
+      function draw() {
+        const bike = BIKES[isLocked() ? Math.min(2, state.bikeTier + 2) : state.bikeTier];
+        const biome = BIOMES[bike.biome];
+        const viewW = W / camZoom;
+        const viewH = H / camZoom;
+
+        drawBackground(biome);
+
+        ctx.save();
+        const sx = player.shake > 0 ? (Math.random() - 0.5) * player.shake : 0;
+        const sy = player.shake > 0 ? (Math.random() - 0.5) * player.shake : 0;
+        ctx.translate(sx, sy);
+        ctx.scale(camZoom, camZoom);
+        ctx.translate(-camX, -camY);
+
+        drawTerrain(biome, viewW, viewH);
+        drawWorldObjects();
+        drawBikeAndRider(bike);
+        drawEffects();
+
+        ctx.restore();
+
+        drawSpeedLines();
+      }
+
+      // ============================================================
+      // HUD & TALLER
+      // ============================================================
+      const hudFacha = document.getElementById('hud-facha');
+      const hudBike = document.getElementById('hud-bike');
+      const hudDist = document.getElementById('hud-dist');
+      const hudCombo = document.getElementById('hud-combo');
+      const hudAuto = document.getElementById('hud-auto');
+      const comboWrap = document.getElementById('combo-bar-wrap');
+      const comboFill = document.getElementById('combo-bar-fill');
+      const evoWrap = document.getElementById('evo-mini-wrap');
+      const evoFill = document.getElementById('evo-mini-fill');
+      const missionChip = document.getElementById('mission-chip');
+      const missionTitle = document.getElementById('mission-title');
+      const missionProg = document.getElementById('mission-prog');
+      const turboHud = document.getElementById('turbo-hud');
+      const turboFill = document.getElementById('turbo-fill');
+      const turboBtn = document.getElementById('ctrl-turbo');
+      const shopNotif = document.getElementById('shop-notif');
+
+      let lastAffordCount = -1;
+      function countAffordable() {
+        let c = 0;
+        for (const u of UPGRADES) {
+          if ((state.upgrades[u.id] || 0) < u.max && state.facha >= upgCost(u)) c++;
+        }
+        for (const p of POWERS) {
+          if ((state.powers[p.id] || 0) < p.max && state.facha >= powerCost(p)) c++;
+        }
+        const nb = BIKES[state.bikeTier + 1];
+        if (nb && state.facha >= nb.cost) c++;
+        for (const h of HATS) {
+          if (!state.ownedHats.includes(h.id) && state.facha >= h.cost) c++;
+        }
+        return c;
+      }
+
+      function updateHud() {
+        renderJoyKnob();
+        hudFacha.textContent = fmt(state.facha);
+        hudBike.textContent = BIKES[state.bikeTier].name;
+        hudDist.textContent = `${Math.max(0, Math.floor((player.x - 120) / 28))} m`;
+
+        // Barra de progreso a la próxima bici
+        const nb = BIKES[state.bikeTier + 1];
+        if (nb) {
+          evoWrap.style.display = 'block';
+          const pct = Math.max(0, Math.min(100, (state.facha / nb.cost) * 100));
+          evoFill.style.width = `${pct}%`;
+        } else {
+          evoWrap.style.display = 'none';
+        }
+
+        // Misión activa
+        if (!isLocked()) {
+          missionChip.classList.remove('hidden');
+          const m = MISSIONS[state.missionIdx % MISSIONS.length];
+          const cycleBonus = 1 + Math.floor(state.missionIdx / MISSIONS.length) * 0.8;
+          const rew = Math.round(m.reward * BIKES[state.bikeTier].mult * cycleBonus);
+          missionTitle.textContent = `🎯 ${m.title}`;
+          missionProg.textContent = `${state.missionProg}/${m.target} · +${fmt(rew)}`;
+        } else {
+          missionChip.classList.add('hidden');
+        }
+
+        if (player.combo > 1) {
+          hudCombo.style.display = 'inline-flex';
+          hudCombo.textContent = `x${player.combo}`;
+          comboWrap.classList.add('active');
+          comboFill.style.width = `${Math.max(0, Math.min(100, (player.comboTimer / 4.6) * 100))}%`;
+        } else {
+          hudCombo.style.display = 'none';
+          comboWrap.classList.remove('active');
+        }
+
+        const ar = autoRateFor(state.upgrades.bot);
+        if (ar > 0) {
+          hudAuto.style.display = 'inline-flex';
+          hudAuto.textContent = `+${fmt(ar)}/s`;
+        } else {
+          hudAuto.style.display = 'none';
+        }
+
+        const hasTurbo = state.upgrades.turbo > 0;
+        turboBtn.classList.toggle('locked', !hasTurbo);
+        turboHud.classList.toggle('show', hasTurbo && !isLocked());
+        if (hasTurbo) turboFill.style.width = `${player.turboEnergy}%`;
+
+        // Actualizar botones de poderes activos
+        for (const p of POWERS) {
+          const btn = document.getElementById(`pwr-${p.id}`);
+          const cdEl = document.getElementById(`cd-${p.id}`);
+          if (!btn || !cdEl) continue;
+          const unlocked = (state.powers[p.id] || 0) > 0;
+          btn.classList.toggle('unlocked', unlocked);
+          if (unlocked) {
+            const rt = powerRuntime[p.id];
+            btn.classList.toggle('active', rt.active > 0);
+            btn.classList.toggle('cooling', rt.active <= 0 && rt.cd > 0);
+            const ratio = rt.active > 0 ? 0 : Math.min(1, rt.cd / (rt.maxCd || 1));
+            cdEl.style.transform = `scaleY(${ratio})`;
+          }
+        }
+
+        const afford = countAffordable();
+        if (afford !== lastAffordCount) {
+          lastAffordCount = afford;
+          shopNotif.textContent = String(afford);
+          shopNotif.classList.toggle('show', afford > 0);
+        }
+
+        if (shopDrawer.classList.contains('open')) {
+          document.querySelectorAll('#drawer-body button[data-cost]').forEach(btn => {
+            const c = Number(btn.dataset.cost);
+            const can = state.facha >= c;
+            btn.classList.toggle('ready', can);
+            const card = btn.closest('.item-card');
+            if (card) card.classList.toggle('affordable', can);
+          });
+        }
+      }
+
+      // Drawer
+      const shopDrawer = document.getElementById('shop-drawer');
+      const shopBackdrop = document.getElementById('shop-backdrop');
+      const drawerBody = document.getElementById('drawer-body');
+      let currentTab = 'upgrades';
+
+      function openShop() {
+        shopDrawer.classList.add('open');
+        shopBackdrop.classList.add('open');
+        renderShop();
+      }
+      function closeShop() {
+        shopDrawer.classList.remove('open');
+        shopBackdrop.classList.remove('open');
+      }
+
+      document.getElementById('btn-shop').addEventListener('click', () => {
+        audio();
+        if (shopDrawer.classList.contains('open')) closeShop();
+        else openShop();
+      });
+      document.getElementById('btn-close-shop').addEventListener('click', closeShop);
+      shopBackdrop.addEventListener('click', closeShop);
+
+      document.querySelectorAll('.tab-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.tab-pill').forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          currentTab = pill.dataset.tab;
+          renderShop();
+        });
+      });
+
+      function renderShop() {
+        if (currentTab === 'upgrades') {
+          const nb = BIKES[state.bikeTier + 1];
+          let html = '';
+          if (nb) {
+            const can = state.facha >= nb.cost;
+            html += `
+              <div class="evo-spotlight">
+                <div>
+                  <h4>Siguiente bici: ${nb.name}</h4>
+                  <p>${nb.desc} · <strong>Facha x${nb.mult}</strong></p>
+                </div>
+                <button class="action-btn gold ${can ? 'ready' : ''}" data-act="evolve" data-cost="${nb.cost}" style="width:auto; min-width:155px;">
+                  Evolucionar · ${fmt(nb.cost)}
+                </button>
+              </div>
+            `;
+          }
+          html += '<div class="card-grid">';
+          for (const u of UPGRADES) {
+            const lvl = state.upgrades[u.id] || 0;
+            const max = lvl >= u.max;
+            const cost = upgCost(u);
+            const can = !max && state.facha >= cost;
+            const pips = Array.from({ length: Math.min(10, u.max) }, (_, i) => {
+              const filled = (i + 1) <= Math.round((lvl / u.max) * Math.min(10, u.max));
+              return `<span class="lvl-pip ${filled ? 'on' : ''}"></span>`;
+            }).join('');
+            html += `
+              <div class="item-card ${can ? 'affordable' : ''}">
+                <div>
+                  <div class="item-head">
+                    <div class="item-title">${u.name}</div>
+                    <div class="item-tag">${max ? 'MAX' : `Niv. ${lvl}`}</div>
+                  </div>
+                  <div class="item-desc" style="margin-top:4px;">${u.desc} <strong style="color:var(--mint)">${u.stat(lvl)}</strong></div>
+                  <div class="lvl-pips" style="margin-top:8px;">${pips}</div>
+                </div>
+                <button class="action-btn ${can ? 'ready' : ''}" data-act="buy-upg" data-id="${u.id}" ${max ? 'disabled' : `data-cost="${cost}"`}>
+                  ${max ? 'Al máximo' : `Mejorar · ${fmt(cost)}`}
+                </button>
+              </div>
+            `;
+          }
+          html += '</div>';
+          drawerBody.innerHTML = html;
+        } else if (currentTab === 'powers') {
+          let html = '<div class="card-grid">';
+          for (const p of POWERS) {
+            const lvl = state.powers[p.id] || 0;
+            const max = lvl >= p.max;
+            const cost = powerCost(p);
+            const can = !max && state.facha >= cost;
+            html += `
+              <div class="item-card ${can ? 'affordable' : lvl > 0 ? 'equipped' : ''}">
+                <div>
+                  <div class="item-head">
+                    <div class="item-title">${p.emoji} ${p.name}</div>
+                    <div class="item-tag">${lvl === 0 ? `Tecla ${p.key}` : max ? 'MAX' : `Niv. ${lvl}`}</div>
+                  </div>
+                  <div class="item-desc" style="margin-top:4px;">${p.desc}${lvl > 0 ? ` <strong style="color:var(--mint)">${powerDur(p).toFixed(1)}s · CD ${powerCd(p).toFixed(1)}s</strong>` : ''}</div>
+                </div>
+                <button class="action-btn ${lvl === 0 ? 'gold' : ''} ${can ? 'ready' : ''}" data-act="buy-pwr" data-id="${p.id}" ${max ? 'disabled' : `data-cost="${cost}"`}>
+                  ${max ? 'Al máximo' : lvl === 0 ? `Desbloquear · ${fmt(cost)}` : `Mejorar · ${fmt(cost)}`}
+                </button>
+              </div>
+            `;
+          }
+          html += '</div>';
+          drawerBody.innerHTML = html;
+        } else if (currentTab === 'bikes') {
+          let html = '<div class="card-grid">';
+          for (const b of BIKES) {
+            const cur = state.bikeTier === b.id;
+            const done = state.bikeTier > b.id;
+            const next = state.bikeTier + 1 === b.id;
+            const can = next && state.facha >= b.cost;
+            html += `
+              <div class="item-card ${cur ? 'equipped' : can ? 'affordable' : ''}">
+                <div>
+                  <div class="item-head">
+                    <div class="item-title">${b.name}</div>
+                    <div class="item-tag">x${b.mult}</div>
+                  </div>
+                  <div class="item-desc" style="margin-top:4px;">${b.desc}</div>
+                </div>
+                ${
+                  cur ? `<button class="action-btn owned" disabled>En uso</button>`
+                  : done ? `<button class="action-btn" disabled>Superada</button>`
+                  : next ? `<button class="action-btn gold ${can ? 'ready' : ''}" data-act="evolve" data-cost="${b.cost}">Desbloquear · ${fmt(b.cost)}</button>`
+                  : `<button class="action-btn" disabled>Bloqueada · ${fmt(b.cost)}</button>`
+                }
+              </div>
+            `;
+          }
+          html += '</div>';
+          drawerBody.innerHTML = html;
+        } else if (currentTab === 'hats') {
+          let html = '<div class="card-grid">';
+          for (const h of HATS) {
+            const owned = state.ownedHats.includes(h.id);
+            const eq = state.equippedHat === h.id;
+            const can = !owned && state.facha >= h.cost;
+            html += `
+              <div class="item-card ${eq ? 'equipped' : can ? 'affordable' : ''}">
+                <div>
+                  <div class="item-head">
+                    <div class="item-title">${h.name}</div>
+                    <div class="item-tag">x${h.bonus}</div>
+                  </div>
+                  <div class="item-desc" style="margin-top:4px;">${h.desc}</div>
+                </div>
+                ${
+                  eq ? `<button class="action-btn owned" disabled>Puesto</button>`
+                  : owned ? `<button class="action-btn ready" data-act="equip-hat" data-id="${h.id}">Equipar</button>`
+                  : `<button class="action-btn ${can ? 'ready' : ''}" data-act="buy-hat" data-id="${h.id}" data-cost="${h.cost}">Comprar · ${fmt(h.cost)}</button>`
+                }
+              </div>
+            `;
+          }
+          html += '</div>';
+          drawerBody.innerHTML = html;
+        } else {
+          drawerBody.innerHTML = `
+            <div class="msg-card">
+              <strong style="color:var(--gold); font-size:16px;">Feliz año nuevo chango</strong>
+              <p style="margin:8px 0 12px;">
+                A mis viejos les escribí una carta, pero para vos armé este juego raro porque es mucho más divertido tirar un doble backflip en triciclo oxidado que ponerse sentimental.
+              </p>
+              <p style="margin:0 0 14px; font-size:12px; color:#b7aad8;">
+                Récord distancia: <strong style="color:var(--cyan)">${state.bestDist} m</strong> ·
+                Mejor combo: <strong style="color:var(--mint)">x${state.bestCombo}</strong> ·
+                Flips totales: <strong style="color:var(--gold)">${state.totalFlips}</strong>
+              </p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="neo-btn" data-act="replay-tut" style="background:var(--cyan); color:var(--ink); padding:8px 14px; font-size:12px;">Repetir tutorial</button>
+                <button class="neo-btn" data-act="reset" style="background:#3e325c; color:#fff; padding:8px 14px; font-size:12px;">Reiniciar partida</button>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      drawerBody.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        audio();
+        const act = btn.dataset.act;
+        if (act === 'buy-upg') {
+          const u = UPGRADES.find(x => x.id === btn.dataset.id);
+          if (!u) return;
+          const lvl = state.upgrades[u.id] || 0;
+          if (lvl >= u.max) return;
+          const c = upgCost(u);
+          if (state.facha < c) { toast('Falta Facha. ¡Meté un flip!'); return; }
+          state.facha -= c;
+          state.upgrades[u.id] = lvl + 1;
+          sfx.buy();
+          saveState();
+          toast(`${u.name} → Niv. ${lvl + 1}`);
+          renderShop();
+        } else if (act === 'buy-pwr') {
+          const p = POWERS.find(x => x.id === btn.dataset.id);
+          if (!p) return;
+          const lvl = state.powers[p.id] || 0;
+          if (lvl >= p.max) return;
+          const c = powerCost(p);
+          if (state.facha < c) { toast(`Falta Facha para ${p.name}`); return; }
+          state.facha -= c;
+          state.powers[p.id] = lvl + 1;
+          powerRuntime[p.id].cd = 0;
+          sfx.evolve();
+          saveState();
+          toast(lvl === 0 ? `¡Desbloqueaste ${p.emoji} ${p.name}!` : `${p.name} → Niv. ${lvl + 1}`);
+          renderShop();
+        } else if (act === 'replay-tut') {
+          startTutorial();
+        } else if (act === 'evolve') {
+          const nb = BIKES[state.bikeTier + 1];
+          if (!nb) return;
+          if (state.facha < nb.cost) { toast(`Necesitás ${fmt(nb.cost)} Facha`); return; }
+          state.facha -= nb.cost;
+          state.bikeTier += 1;
+          sfx.evolve();
+          saveState();
+          closeShop();
+          spawnFirework(player.x + 80, player.y - 110, 44);
+          spawnFirework(player.x - 40, player.y - 90, 34);
+          showBanner(nb.name.toUpperCase(), `¡EVOLUCIÓN! FACHA x${nb.mult}`, '#ffd166', 1500);
+        } else if (act === 'buy-hat') {
+          const h = HATS.find(x => x.id === btn.dataset.id);
+          if (!h) return;
+          if (state.facha < h.cost) { toast('No te alcanza todavía'); return; }
+          state.facha -= h.cost;
+          if (!state.ownedHats.includes(h.id)) state.ownedHats.push(h.id);
+          state.equippedHat = h.id;
+          sfx.buy();
+          saveState();
+          toast(`Equipaste: ${h.name}`);
+          renderShop();
+        } else if (act === 'equip-hat') {
+          state.equippedHat = btn.dataset.id;
+          saveState();
+          toast('Flow actualizado');
+          renderShop();
+        } else if (act === 'reset') {
+          document.getElementById('modal-bg').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('modal-cancel').addEventListener('click', () => {
+        document.getElementById('modal-bg').classList.add('hidden');
+      });
+      document.getElementById('modal-ok').addEventListener('click', () => {
+        state = {
+          facha: 0, bestCombo: 0, bestDist: 0, totalFlips: 0, bikeTier: 0,
+          upgrades: { chain: 0, springs: 0, bolts: 0, flan: 0, pigeons: 0, turbo: 0, bot: 0 },
+          powers: { slowmo: 0, clone: 0, magnet: 0, moon: 0, stabilize: 0, aura: 0 },
+          ownedHats: ['none'], equippedHat: 'none', missionIdx: 0, missionProg: 0, tutorialDone: false,
+          soundOn: state.soundOn, partyMode: false, unlockedManual: true
+        };
+        player.x = 120;
+        player.y = terrainY(120) - 24;
+        player.vx = 160;
+        player.combo = 1;
+        player.lastMilestone = 0;
+        saveState();
+        document.getElementById('modal-bg').classList.add('hidden');
+        toast('Partida reiniciada');
+        renderShop();
+      });
+
+      // Botones header
+      const soundBtn = document.getElementById('btn-sound');
+      const partyBtn = document.getElementById('btn-party');
+      const soundOnSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+      const soundOffSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>';
+      soundBtn.innerHTML = state.soundOn ? soundOnSvg : soundOffSvg;
+      soundBtn.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        soundBtn.innerHTML = state.soundOn ? soundOnSvg : soundOffSvg;
+        saveState();
+      });
+      partyBtn.classList.toggle('active', state.partyMode);
+      partyBtn.addEventListener('click', () => {
+        audio();
+        state.partyMode = !state.partyMode;
+        partyBtn.classList.toggle('active', state.partyMode);
+        saveState();
+        toast(state.partyMode ? '¡Modo Fiesta 2027 activado!' : 'Modo normal');
+      });
+
+      // Autoguardado
+      setInterval(saveState, 4000);
+
+      // LOOP
+      let physAccum = 0;
+      const FIXED_DT = 1 / 120;
+      function loop(now) {
+        const frameDt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+        lastTs = now;
+        physAccum += frameDt;
+        let steps = 0;
+        while (physAccum >= FIXED_DT && steps < 6) {
+          update(FIXED_DT);
+          physAccum -= FIXED_DT;
+          steps++;
+        }
+        draw();
+        updateHud();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('load', () => {
+        resize();
+        ensureWorld(0);
+        player.y = terrainY(player.x) - 24;
+        lastTs = performance.now();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>

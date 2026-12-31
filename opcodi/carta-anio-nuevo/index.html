@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Una carta que se puede sentir — Carta de fin de año</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="particles"></canvas>
+    <div id="wash"></div>
+    <div class="room">
+      <div class="wall"></div>
+      <div class="window"></div>
+      <div class="curtain"></div>
+      <div class="floor"></div>
+      <div class="table">
+        <div class="lamp-light"></div>
+        <div class="obj mug"></div>
+        <div class="obj glasses"><div class="bridge"></div></div>
+        <div class="obj notebook"><div class="lines"><div class="line l1"></div><div class="line l2"></div><div class="line l3"></div><div class="line l4"></div></div></div>
+        <div class="obj plant"><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div><div class="leaf"></div></div>
+        <div class="obj pencil"></div>
+      </div>
+    </div>
+    <div class="vignette"></div>
+    <div id="caption"></div>
+    <div id="controls">
+      <button id="btnPause" aria-label="Pausar / continuar">&#9208;</button>
+      <button id="btnRestart" aria-label="Reiniciar">&#8634;</button>
+    </div>
+    <div id="start" class="overlay">
+      <div class="start-inner">
+        <div class="start-kicker">Una carta para vosotros</div>
+        <div class="start-title">Carta de fin de año</div>
+        <button id="btnStart" class="btn">Reproducir carta</button>
+        <div class="start-hint">Pantalla completa &middot; Pausa con la barra espaciadora</div>
+      </div>
+    </div>
+  </div>
+  <script src="js/app.js"></script>
+</body>
+</html>
